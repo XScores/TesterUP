@@ -86,7 +86,12 @@ header.topbar {
     color: var(--text);
     text-shadow: 0 1px 0 rgba(255,255,255,0.8), 0 -1px 0 rgba(0,0,0,0.15);
 }
-.brand span { font-size: 12px; color: var(--text-dim); font-weight: 600; letter-spacing: 0.3px; }
+.brand h1 .version {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.3px;
+    margin-left: 4px; color: var(--text-soft);
+    text-shadow: none;
+}
+.brand > span { font-size: 12px; color: var(--text-dim); font-weight: 600; letter-spacing: 0.3px; }
 .status-chip {
     font-size: 14px; font-weight: 700; white-space: nowrap;
     padding: 7px 12px; border-radius: 999px;
@@ -374,88 +379,57 @@ input.text {
 .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
 .test-result { font-size: 14px; font-weight: 600; margin-top: 8px; min-height: 1.2em; }
 
-/* ---------- Crop editor (resizable photo frame) ---------- */
-.thumb .adjust {
-    display: block; width: 100%; height: 100%; padding: 0; border: 0; margin: 0;
-    background: none; cursor: pointer; border-radius: 0;
-}
-.thumb .adjust:focus-visible { outline: 3px solid #4a90d9; outline-offset: -3px; }
-.thumb .crop-badge {
-    position: absolute; left: 4px; bottom: 4px; width: 28px; height: 28px; border-radius: 50%;
-    display: flex; align-items: center; justify-content: center; pointer-events: none;
-    background: var(--metal); border: 1px solid var(--steel-line); box-shadow: var(--bevel); color: var(--text);
-}
-.thumb .crop-badge svg { width: 16px; height: 16px; }
-.crop-backdrop {
-    position: fixed; inset: 0; z-index: 250;
+/* ---------- In-app camera ---------- */
+.camera {
+    position: fixed; inset: 0; z-index: 400; background: #000;
     display: flex; flex-direction: column;
-    background: #1a202c;
 }
-.crop-head, .crop-foot {
-    background: var(--panel); border-color: var(--steel-line); border-style: solid; border-width: 0;
-    box-shadow: var(--panel-shadow);
-    padding-left: calc(var(--safe-left) + 16px); padding-right: calc(var(--safe-right) + 16px);
+.camera-view { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.camera-view video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+.camera-guide {
+    position: absolute; inset: 8% 6%; border: 2px dashed rgba(255,255,255,0.55); border-radius: 14px;
+    pointer-events: none;
 }
-.crop-head {
-    border-bottom-width: 1px; text-align: center;
-    padding-top: calc(var(--safe-top) + 12px); padding-bottom: 12px;
+.camera-msg {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(86%, 420px); text-align: center; color: #f7fafc; font-size: 16px; line-height: 1.5;
 }
-.crop-head h3 { margin: 0; font-size: 19px; }
-.crop-head .crop-count { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); }
-.crop-head p { margin: 4px auto 0; max-width: 560px; font-size: 14px; line-height: 1.4; color: var(--text-dim); }
-.crop-stage {
-    position: relative; flex: 1; min-height: 0; overflow: hidden;
-    touch-action: none; user-select: none; -webkit-user-select: none;
+.camera-msg .btn { margin-top: 14px; }
+.camera-top {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+    padding: calc(var(--safe-top) + 10px) 16px 10px;
+    color: #f7fafc; font-size: 14px; font-weight: 600; text-align: center;
+    background: linear-gradient(180deg, rgba(0,0,0,0.6), rgba(0,0,0,0));
+    pointer-events: none;
 }
-.crop-box { position: absolute; }
-.crop-box img {
-    width: 100%; height: 100%; display: block; pointer-events: none;
-    -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none;
+.camera-controls {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+    padding: 14px calc(var(--safe-right) + 18px) calc(var(--safe-bottom) + 18px) calc(var(--safe-left) + 18px);
+    background: linear-gradient(180deg, #4a5568, #2d3748);
+    border-top: 1px solid #1a202c;
 }
-.crop-frame {
-    position: absolute; cursor: move; touch-action: none;
-    border: 2px solid #fff;
-    box-shadow: 0 0 0 9999px rgba(15, 20, 30, 0.62), 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+.camera-controls .btn { min-height: 44px; font-size: 15px; padding: 8px 12px; }
+.camera-controls .left { justify-self: start; }
+.camera-controls .right { justify-self: end; }
+.shutter {
+    width: 76px; height: 76px; border-radius: 50%; padding: 0; cursor: pointer;
+    background: var(--metal);
+    border: 4px solid #f7fafc;
+    box-shadow: 0 0 0 3px #1a202c, var(--bevel);
 }
-.crop-frame:focus-visible { outline: 3px solid #90caf9; outline-offset: 3px; }
-.crop-frame::before, .crop-frame::after {
-    content: ""; position: absolute; pointer-events: none; border: 0 solid rgba(255, 255, 255, 0.45);
-}
-.crop-frame::before { left: 33.333%; right: 33.333%; top: 0; bottom: 0; border-left-width: 1px; border-right-width: 1px; }
-.crop-frame::after { top: 33.333%; bottom: 33.333%; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 1px; }
-.crop-h {
-    position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; z-index: 1;
-    display: flex; align-items: center; justify-content: center; touch-action: none;
-}
-.crop-h::after {
-    content: ""; width: 20px; height: 20px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e0);
-    border: 2px solid #4a5568; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-.crop-h.edge::after { width: 26px; height: 10px; border-radius: 5px; }
-.crop-h.edge[data-h="w"]::after, .crop-h.edge[data-h="e"]::after { width: 10px; height: 26px; }
-.crop-h[data-h="nw"] { left: 0; top: 0; cursor: nwse-resize; }
-.crop-h[data-h="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
-.crop-h[data-h="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
-.crop-h[data-h="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
-.crop-h[data-h="n"] { left: 50%; top: 0; cursor: ns-resize; }
-.crop-h[data-h="s"] { left: 50%; top: 100%; cursor: ns-resize; }
-.crop-h[data-h="w"] { left: 0; top: 50%; cursor: ew-resize; }
-.crop-h[data-h="e"] { left: 100%; top: 50%; cursor: ew-resize; }
-.crop-frame.narrow .crop-h[data-h="n"], .crop-frame.narrow .crop-h[data-h="s"],
-.crop-frame.short .crop-h[data-h="w"], .crop-frame.short .crop-h[data-h="e"] { display: none; }
-.crop-foot {
-    border-top-width: 1px;
-    padding-top: 12px; padding-bottom: calc(var(--safe-bottom) + 12px);
-}
-.crop-actions { max-width: 760px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
-.crop-actions .btn { padding-left: 8px; padding-right: 8px; white-space: nowrap; }
-.thumb .adjust img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
-@media (max-height: 500px) {
-    .crop-head { padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; }
-    .crop-head h3 { font-size: 17px; }
-    .crop-head p { display: none; }
-    .crop-foot { padding-top: 6px; padding-bottom: calc(var(--safe-bottom) + 6px); }
+.shutter:active { background: var(--metal-pressed); transform: scale(0.95); }
+.shutter:disabled { opacity: 0.4; }
+.camera-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
+.camera-flash.on { opacity: 0.85; transition: none; }
+@media (orientation: landscape) and (max-height: 600px) {
+    .camera { flex-direction: row; }
+    .camera-controls {
+        grid-template-columns: none; grid-template-rows: 1fr auto 1fr; justify-items: center;
+        padding: calc(var(--safe-top) + 14px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) 14px;
+        border-top: none; border-left: 1px solid #1a202c;
+    }
+    .camera-controls .left { justify-self: center; align-self: start; }
+    .camera-controls .right { justify-self: center; align-self: end; }
 }
 
 /* ---------- Toast ---------- */
@@ -489,7 +463,7 @@ input.text {
 @media (max-height: 500px) {
     header.topbar { padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; }
     .brand h1 { font-size: 20px; }
-    .brand span { display: none; }
+    .brand > span { display: none; }
     .icon-btn { width: 40px; height: 40px; }
     main { padding-top: 10px; }
     .btn { min-height: 42px; padding: 8px 14px; }
@@ -512,7 +486,7 @@ input.text {
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand">
-                <h1>TesterUp</h1>
+                <h1>TesterUp <small class="version" id="versionTag">V2</small></h1>
                 <span>Français canadien</span>
             </div>
             <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
@@ -530,7 +504,7 @@ input.text {
                     <div class="panel hero">
                         <div class="qnum" id="captureQnum">Question 1</div>
                         <h2>Take a picture of the question</h2>
-                        <p>Take the photo, then resize the frame so it holds only the question and its answer choices. For a dropdown, open the list first so every option is visible.</p>
+                        <p>Frame the question and all of its answer choices. For a dropdown, open the list first so every option is visible.</p>
                     </div>
                     <div class="panel" id="keyWarning" hidden>
                         <h2>Setup needed</h2>
@@ -550,7 +524,7 @@ input.text {
                         </button>
                         <div id="photosArea" hidden>
                             <div class="thumbs" id="thumbs"></div>
-                            <p class="tip">Tap a photo to change its frame. Add a second photo if the choices did not fit in the first one.</p>
+                            <p class="tip">Add a second photo if the choices did not fit in the first one.</p>
                         </div>
                         <button class="btn primary big" id="analyzeBtn" hidden>Get Answer</button>
                     </div>
@@ -565,7 +539,7 @@ input.text {
             <div class="panel loading">
                 <div class="spinner" aria-hidden="true"></div>
                 <h2 style="text-transform:none;letter-spacing:0;font-size:20px;color:var(--text)">Reading the question…</h2>
-                <p class="muted" id="loadingSub">Working out the answer and the rule behind it.</p>
+                <p class="muted" id="loadingSub">Checking the choices and the rule behind them.</p>
                 <button class="btn" id="cancelBtn" style="margin-top:12px">Cancel</button>
             </div>
         </section>
@@ -657,29 +631,18 @@ input.text {
     </div>
 </div>
 
-<!-- CROP EDITOR -->
-<div class="crop-backdrop" id="cropModal" hidden role="dialog" aria-modal="true" aria-labelledby="cropTitle" aria-describedby="cropHint">
-    <div class="crop-head">
-        <div class="crop-count" id="cropCount" hidden></div>
-        <h3 id="cropTitle">Frame the question</h3>
-        <p id="cropHint">Drag the corners or edges so the frame holds only the question and its answer choices. Drag across the photo to draw a new frame.</p>
+<!-- IN-APP CAMERA -->
+<div class="camera" id="cameraOverlay" hidden role="dialog" aria-modal="true" aria-label="Camera">
+    <div class="camera-view">
+        <video id="cameraVideo" playsinline autoplay muted></video>
+        <div class="camera-top" id="cameraTop">Fit the question and every choice on screen</div>
+        <div class="camera-msg" id="cameraMsg" hidden></div>
+        <div class="camera-flash" id="cameraFlash"></div>
     </div>
-    <div class="crop-stage" id="cropStage">
-        <div class="crop-box" id="cropBox">
-            <img id="cropImg" alt="Photo to frame">
-            <div class="crop-frame" id="cropFrame" tabindex="0" role="group" aria-label="Selection frame. Arrow keys move it. Shift and arrow keys resize it.">
-                <span class="crop-h" data-h="nw"></span><span class="crop-h edge" data-h="n"></span><span class="crop-h" data-h="ne"></span>
-                <span class="crop-h edge" data-h="w"></span><span class="crop-h edge" data-h="e"></span>
-                <span class="crop-h" data-h="sw"></span><span class="crop-h edge" data-h="s"></span><span class="crop-h" data-h="se"></span>
-            </div>
-        </div>
-    </div>
-    <div class="crop-foot">
-        <div class="crop-actions">
-            <button class="btn" id="cropCancel">Cancel</button>
-            <button class="btn" id="cropWhole">Whole Photo</button>
-            <button class="btn primary" id="cropUse">Use Selection</button>
-        </div>
+    <div class="camera-controls">
+        <button class="btn left" id="cameraCancel">Cancel</button>
+        <button class="shutter" id="shutterBtn" aria-label="Take picture" disabled></button>
+        <button class="btn right" id="cameraSystem">System Camera</button>
     </div>
 </div>
 
@@ -689,7 +652,7 @@ input.text {
 (function () {
 'use strict';
 
-const VERSION = '1.2.0';
+const VERSION = 'V2';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
 
@@ -988,207 +951,105 @@ function fileToImage(file) {
         img.src = url;
     });
 }
-function drawScaled(img, maxDim, quality, rect) {
-    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
-    const r = rect || { x: 0, y: 0, w: 1, h: 1 };
-    const sx = Math.round(r.x * W), sy = Math.round(r.y * H);
-    const sw = Math.max(1, Math.round(r.w * W)), sh = Math.max(1, Math.round(r.h * H));
-    const scale = Math.min(1, maxDim / Math.max(sw, sh));
-    const cw = Math.max(1, Math.round(sw * scale)), ch = Math.max(1, Math.round(sh * scale));
+function drawScaled(img, maxDim, quality) {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
     const c = document.createElement('canvas');
     c.width = cw; c.height = ch;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
     return c.toDataURL('image/jpeg', quality);
 }
-const FULL_RECT = { x: 0, y: 0, w: 1, h: 1 };
-const isFull = r => !r || (r.x <= 0.001 && r.y <= 0.001 && r.w >= 0.998 && r.h >= 0.998);
-
-// Keep a high-resolution copy of each photo so its frame can be changed later.
-// Text stays sharp when only a small part of the photo is selected.
-function makeSource(img) {
-    const src = drawScaled(img, 3200, 0.9);
-    return new Promise((resolve, reject) => {
-        const s = new Image();
-        s.onload = () => resolve(s);
-        s.onerror = () => reject(new Error('Could not read that image.'));
-        s.src = src;
-    });
-}
-function applyCrop(entry) {
-    entry.dataUrl = drawScaled(entry.src, 1568, 0.86, entry.rect);
-    entry.thumb = drawScaled(entry.src, 360, 0.6, entry.rect);
-}
-
-// ---------- Crop editor ----------
-const crop = { open: false, rect: null, img: null, resolve: null, drag: null, returnFocus: null };
-const CROP_PAD = 24;           // room around the photo for the corner handles
-const CROP_MIN_PX = 48;        // smallest frame side on screen
-
-function cropLayout() {
-    if (!crop.open || !crop.img) return;
-    const stage = $('cropStage'), box = $('cropBox');
-    const sw = stage.clientWidth - CROP_PAD * 2, sh = stage.clientHeight - CROP_PAD * 2;
-    const iw = crop.img.naturalWidth, ih = crop.img.naturalHeight;
-    const k = Math.max(0.01, Math.min(sw / iw, sh / ih));
-    const w = Math.round(iw * k), h = Math.round(ih * k);
-    box.style.width = w + 'px'; box.style.height = h + 'px';
-    box.style.left = Math.round((stage.clientWidth - w) / 2) + 'px';
-    box.style.top = Math.round((stage.clientHeight - h) / 2) + 'px';
-    cropDraw();
-}
-function cropDraw() {
-    const f = $('cropFrame'), r = crop.rect, box = $('cropBox');
-    f.style.left = (r.x * 100) + '%'; f.style.top = (r.y * 100) + '%';
-    f.style.width = (r.w * 100) + '%'; f.style.height = (r.h * 100) + '%';
-    f.classList.toggle('narrow', r.w * box.clientWidth < 110);
-    f.classList.toggle('short', r.h * box.clientHeight < 110);
-}
-function cropMin() {
-    const box = $('cropBox');
-    return { w: Math.min(1, CROP_MIN_PX / Math.max(1, box.clientWidth)), h: Math.min(1, CROP_MIN_PX / Math.max(1, box.clientHeight)) };
-}
-function cropPoint(e) {
-    const b = $('cropBox').getBoundingClientRect();
-    return { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height };
-}
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-
-function cropResize(start, dir, dx, dy) {
-    const m = cropMin();
-    let { x, y, w, h } = start;
-    if (dir.includes('w')) { const right = x + w; x = clamp(x + dx, 0, right - m.w); w = right - x; }
-    if (dir.includes('e')) { w = clamp(w + dx, m.w, 1 - x); }
-    if (dir.includes('n')) { const bottom = y + h; y = clamp(y + dy, 0, bottom - m.h); h = bottom - y; }
-    if (dir.includes('s')) { h = clamp(h + dy, m.h, 1 - y); }
-    return { x, y, w, h };
-}
-
-$('cropStage').addEventListener('pointerdown', e => {
-    if (!crop.open || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    const handle = e.target.closest('.crop-h');
-    const onFrame = e.target.closest('#cropFrame');
-    const p = cropPoint(e);
-    const start = Object.assign({}, crop.rect);
-    if (handle) crop.drag = { mode: 'resize', dir: handle.dataset.h, p, start };
-    else if (onFrame) crop.drag = { mode: 'move', p, start };
-    else {
-        // Draw a new frame from where the finger lands (inside the photo).
-        const a = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
-        crop.drag = { mode: 'draw', a, start };
-    }
-    crop.drag.id = e.pointerId;
-    $('cropStage').setPointerCapture(e.pointerId);
-    e.preventDefault();
-});
-$('cropStage').addEventListener('pointermove', e => {
-    const d = crop.drag;
-    if (!d || e.pointerId !== d.id) return;
-    const p = cropPoint(e);
-    if (d.mode === 'move') {
-        const s0 = d.start;
-        crop.rect = { x: clamp(s0.x + p.x - d.p.x, 0, 1 - s0.w), y: clamp(s0.y + p.y - d.p.y, 0, 1 - s0.h), w: s0.w, h: s0.h };
-    } else if (d.mode === 'resize') {
-        crop.rect = cropResize(d.start, d.dir, p.x - d.p.x, p.y - d.p.y);
-    } else {
-        const q = { x: clamp(p.x, 0, 1), y: clamp(p.y, 0, 1) };
-        crop.rect = { x: Math.min(d.a.x, q.x), y: Math.min(d.a.y, q.y), w: Math.abs(q.x - d.a.x), h: Math.abs(q.y - d.a.y) };
-        d.drew = true;
-    }
-    cropDraw();
-});
-function cropEnd(e) {
-    const d = crop.drag;
-    if (!d || e.pointerId !== d.id) return;
-    if (d.mode === 'draw') {
-        const m = cropMin();
-        // A tap or a tiny drag keeps the previous frame.
-        if (!d.drew || crop.rect.w < m.w || crop.rect.h < m.h) crop.rect = d.start;
-        cropDraw();
-    }
-    crop.drag = null;
-}
-$('cropStage').addEventListener('pointerup', cropEnd);
-$('cropStage').addEventListener('pointercancel', cropEnd);
-
-$('cropFrame').addEventListener('keydown', e => {
-    const step = e.altKey ? 0.005 : 0.02;
-    const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
-    const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-    if (!dx && !dy) return;
-    e.preventDefault();
-    const r = crop.rect;
-    if (e.shiftKey) crop.rect = cropResize(r, (dx ? 'e' : '') + (dy ? 's' : ''), dx, dy);
-    else crop.rect = { x: clamp(r.x + dx, 0, 1 - r.w), y: clamp(r.y + dy, 0, 1 - r.h), w: r.w, h: r.h };
-    cropDraw();
-});
-
-function openCropper(img, rect, opts) {
-    opts = opts || {};
-    return new Promise(resolve => {
-        crop.open = true; crop.img = img; crop.resolve = resolve; crop.drag = null;
-        crop.rect = Object.assign({}, rect || FULL_RECT);
-        crop.returnFocus = document.activeElement;
-        $('cropImg').src = img.src;
-        $('cropCount').hidden = !opts.count;
-        $('cropCount').textContent = opts.count || '';
-        $('cropCancel').textContent = opts.isNew ? 'Discard' : 'Cancel';
-        $('cropModal').hidden = false;
-        document.body.style.overflow = 'hidden';
-        cropLayout();
-        $('cropFrame').focus({ preventScroll: true });
-    });
-}
-function closeCropper(result) {
-    if (!crop.open) return;
-    crop.open = false; crop.drag = null;
-    $('cropModal').hidden = true;
-    $('cropImg').removeAttribute('src');
-    document.body.style.overflow = '';
-    const r = crop.resolve; crop.resolve = null; crop.img = null;
-    const f = crop.returnFocus; crop.returnFocus = null;
-    if (f && document.contains(f) && f.focus) f.focus({ preventScroll: true });
-    if (r) r(result);
-}
-$('cropUse').addEventListener('click', () => closeCropper(isFull(crop.rect) ? Object.assign({}, FULL_RECT) : Object.assign({}, crop.rect)));
-$('cropWhole').addEventListener('click', () => { crop.rect = Object.assign({}, FULL_RECT); cropDraw(); });
-$('cropCancel').addEventListener('click', () => closeCropper(null));
-document.addEventListener('keydown', e => { if (crop.open && e.key === 'Escape') { e.preventDefault(); closeCropper(null); } });
-window.addEventListener('resize', () => { if (crop.open) requestAnimationFrame(cropLayout); });
-window.addEventListener('orientationchange', () => { if (crop.open) setTimeout(cropLayout, 250); });
-
 async function addFiles(fileList) {
     const files = Array.from(fileList || []).filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
-    const room = 4 - current.images.length;
-    if (files.length > room) toast('Up to 4 photos per question');
-    const take = files.slice(0, Math.max(0, room));
-    for (let i = 0; i < take.length; i++) {
+    for (const f of files) {
+        if (current.images.length >= 4) { toast('Up to 4 photos per question'); break; }
         try {
-            const { img, url } = await fileToImage(take[i]);
-            const src = await makeSource(img);
+            const { img, url } = await fileToImage(f);
+            const full = drawScaled(img, 1568, 0.86);
+            const thumb = drawScaled(img, 360, 0.6);
             URL.revokeObjectURL(url);
-            const rect = await openCropper(src, FULL_RECT, { isNew: true, count: take.length > 1 ? 'Photo ' + (i + 1) + ' of ' + take.length : '' });
-            if (!rect) continue;           // discarded
-            const entry = { src, rect };
-            applyCrop(entry);
-            current.images.push(entry);
-            renderCapture();
+            current.images.push({ dataUrl: full, thumb });
         } catch (e) { toast(e.message); }
     }
     renderCapture();
 }
-async function adjustPhoto(i) {
-    const entry = current.images[i];
-    if (!entry || !entry.src) return;
-    const rect = await openCropper(entry.src, entry.rect, { isNew: false });
-    if (!rect) return;
-    entry.rect = rect;
-    applyCrop(entry);
-    renderCapture();
+// ---------- In-app camera (getUserMedia) ----------
+// iOS home-screen web apps often show a black screen with <input capture>,
+// so TesterUp uses its own live camera and keeps the system camera as a fallback.
+let camStream = null;
+function openSystemCamera() { $('cameraInput').value = ''; $('cameraInput').click(); }
+function stopCamera() {
+    if (camStream) { camStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); camStream = null; }
+    const v = $('cameraVideo'); v.pause(); v.srcObject = null;
 }
-$('cameraBtn').addEventListener('click', () => { $('cameraInput').value = ''; $('cameraInput').click(); });
+function closeCamera() { stopCamera(); $('cameraOverlay').hidden = true; }
+function cameraMessage(html) {
+    const m = $('cameraMsg');
+    m.innerHTML = html; m.hidden = !html;
+    $('cameraTop').hidden = !!html;
+}
+async function openCamera() {
+    if (current.images.length >= 4) { toast('Up to 4 photos per question'); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { openSystemCamera(); return; }
+    $('cameraOverlay').hidden = false;
+    $('shutterBtn').disabled = true;
+    cameraMessage('Starting camera…');
+    const v = $('cameraVideo');
+    v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = true;
+    try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 2560 }, height: { ideal: 1920 } }
+        });
+        v.srcObject = camStream;
+        await new Promise((res, rej) => {
+            if (v.readyState >= 1 && v.videoWidth) return res();
+            v.onloadedmetadata = () => res();
+            setTimeout(() => rej(new Error('timeout')), 8000);
+        });
+        await v.play();
+        if (!v.videoWidth) throw new Error('no-frames');
+        cameraMessage('');
+        $('shutterBtn').disabled = false;
+    } catch (e) {
+        stopCamera();
+        const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+        cameraMessage(denied
+            ? 'TesterUp is not allowed to use the camera.<br>On your iPhone open <b>Settings → Apps → Safari → Camera</b> and choose <b>Ask</b> or <b>Allow</b>, then try again.<br><button class="btn" id="camRetry">Try Again</button>'
+            : 'The camera could not start.<br><button class="btn" id="camRetry">Try Again</button>');
+        const r = $('camRetry'); if (r) r.onclick = () => { stopCamera(); openCamera(); };
+    }
+}
+function capturePhoto() {
+    const v = $('cameraVideo');
+    const w = v.videoWidth, h = v.videoHeight;
+    if (!w || !h) { toast('Camera not ready yet'); return; }
+    const scale = Math.min(1, 1568 / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const full = c.toDataURL('image/jpeg', 0.86);
+    const ts = Math.min(1, 360 / Math.max(c.width, c.height));
+    const t = document.createElement('canvas');
+    t.width = Math.round(c.width * ts); t.height = Math.round(c.height * ts);
+    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    current.images.push({ dataUrl: full, thumb: t.toDataURL('image/jpeg', 0.6) });
+    const f = $('cameraFlash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60);
+    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+    setTimeout(() => { closeCamera(); renderCapture(); }, 180);
+}
+$('cameraBtn').addEventListener('click', openCamera);
+$('shutterBtn').addEventListener('click', capturePhoto);
+$('cameraCancel').addEventListener('click', closeCamera);
+$('cameraSystem').addEventListener('click', () => { closeCamera(); openSystemCamera(); });
+document.addEventListener('visibilitychange', () => {
+    // release the camera when the app goes to the background; restart on return
+    if (document.hidden && camStream) stopCamera();
+    else if (!document.hidden && !$('cameraOverlay').hidden && !camStream) openCamera();
+});
 $('libraryBtn').addEventListener('click', () => { $('libraryInput').value = ''; $('libraryInput').click(); });
 function onPicked(e) { const files = Array.from(e.target.files || []); e.target.value = ''; addFiles(files); }
 $('cameraInput').addEventListener('change', onPicked);
@@ -1325,8 +1186,7 @@ const SYSTEM_PROMPT = [
     'Where Canadian and European usage differ, Canadian standard usage wins (for example courriel, fin de semaine, magasiner, stationnement), but avoid anglicisms and calques that these references condemn.',
     'Both traditional spelling and the 1990 rectifications are acceptable; if a question depends on this, say so in "note".',
     '',
-    'You receive one or more photos that together show ONE test question, usually with its answer choices (radio buttons, checkboxes, an open dropdown list, or a blank to fill). The learner may have cropped the photo to the question and its choices, so text at the edges can be cut off; work with what is visible.',
-    'If no answer choices are visible (an open question, a blank with no options, a sentence to correct, rewrite, conjugate or translate), work out the most accurate answer from the question, its instructions and its context. Set "choices" to [], "correctIndex" to null and "correctAnswer" to the answer itself: the word, the phrase or the full sentence the question asks for. If more than one answer is acceptable, give the best one in "correctAnswer" and mention the others in "note".',
+    'You receive one or more photos that together show ONE test question with its answer choices (radio buttons, checkboxes, an open dropdown list, or a blank to fill).',
     'Read the photo carefully, including accents, cedillas, apostrophes, hyphens and capital letters. Transcribe exactly what you see; never correct the question text itself.',
     'If several questions are visible, answer the one that is most complete and central, and mention this in "note".',
     'Work out the correct answer step by step internally, checking agreement, tense and mood, spelling, prepositions and meaning, then commit to one answer.',
@@ -1347,7 +1207,7 @@ const SYSTEM_PROMPT = [
     '  "confidence": "high | medium | low",',
     '  "note": "anything the learner should know (ambiguity, partially visible text, Canadian vs France usage), or empty string"',
     '}',
-    'Use the labels printed on the test (A, B, 1, 2...). If none are printed, label choices A, B, C... in order. Never invent choices that are not in the photo.',
+    'Use the labels printed on the test (A, B, 1, 2...). If none are printed, label choices A, B, C... in order.',
     'correctIndex is the zero-based position in "choices", or null when there are no choices.',
     'If the image is unreadable or does not contain a French language question, return {"readable": false, "note": "what the learner should do, for example retake the photo closer"}.'
 ].join('\n');
@@ -1398,12 +1258,12 @@ function normalizeResult(r) {
 async function analyze() {
     if (!activeKey()) { openSettings(); toast('Add your API key first'); return; }
     if (!current.images.length) return;
-    $('loadingSub').textContent = 'Asking ' + modelLabel(settings) + ' to work out the answer and the rule behind it.';
+    $('loadingSub').textContent = 'Asking ' + modelLabel(settings) + ' to check the choices and the rule behind them.';
     show('loading');
     abortCtrl = new AbortController();
     const images = current.images.map(im => im.dataUrl);
     const text = (images.length > 1 ? 'These ' + images.length + ' photos show the same question. ' : '') +
-        'Read the test question and its answer choices, if any, then give the correct answer as JSON. If there are no choices, give the most accurate answer based on the question and its context. ' + langInstruction(settings.lang);
+        'Read the test question and its choices, then give the correct answer as JSON. ' + langInstruction(settings.lang);
     try {
         let raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text, maxTokens: 2000, signal: abortCtrl.signal, json: true });
         let parsed;
@@ -1489,7 +1349,6 @@ function show(name) {
     window.scrollTo(0, 0);
 }
 
-const CROP_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/></svg>';
 function renderCapture() {
     const n = session.questions.length + 1;
     $('captureQnum').textContent = 'Question ' + n;
@@ -1500,14 +1359,9 @@ function renderCapture() {
     $('cameraBtnLabel').textContent = has ? 'Add Another Photo' : 'Take Photo';
     $('cameraBtn').classList.toggle('primary', !has);
     $('thumbs').innerHTML = current.images.map((im, i) =>
-        '<div class="thumb">' +
-        (im.src
-            ? '<button class="adjust" data-adjust="' + i + '" aria-label="Adjust the frame of photo ' + (i + 1) + '"><img src="' + im.thumb + '" alt=""></button>' +
-              '<span class="crop-badge" aria-hidden="true">' + CROP_ICON + '</span>'
-            : '<img src="' + im.thumb + '" alt="Photo ' + (i + 1) + '">') +
+        '<div class="thumb"><img src="' + im.thumb + '" alt="Photo ' + (i + 1) + '">' +
         '<button class="btn rm" data-rm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">✕</button></div>'
     ).join('');
-    $('thumbs').querySelectorAll('[data-adjust]').forEach(b => b.addEventListener('click', () => adjustPhoto(+b.dataset.adjust)));
     $('thumbs').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
         current.images.splice(+b.dataset.rm, 1); renderCapture();
     }));
@@ -1741,6 +1595,7 @@ if (!activeKey()) setTimeout(openSettings, 400);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+$('versionTag').textContent = VERSION;
 window.TesterUp = { VERSION, normalizeResult, _state: () => ({ settings, session, current, screen }) };
 })();
 </script>

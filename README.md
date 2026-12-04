@@ -51,4 +51,4 @@ Each provider keeps its own key, so you can save keys for all three and switch a
 
 - Each question costs a small API charge on your Anthropic account (about one image plus a short reply).
 - Your in-progress test survives closing the app; it is cleared by Quit or New Test.
-- If you update the files on GitHub, change `CACHE` in `sw.js` (for example `testerup-v1.0.1`) so phones pick up the new version.
+- If you update the files on GitHub, change `CACHE` in `sw.js` to the new version (for example `testerup-V2`) so phones pick up the new version.
