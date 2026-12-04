@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TesterUp">
+<meta name="theme-color" content="#cbd5e0">
+<title>TesterUp</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+/* ============================================================
+   TesterUp - Grey UI (matches ScoreKeeper Grey/Stainless theme)
+   ============================================================ */
+:root {
+    --text: #2d3748;
+    --text-dim: #4a5568;
+    --text-soft: #718096;
+    --steel-line: #94a3b8;
+    --steel-light: #cbd5e0;
+    --charcoal: #4a5568;
+    --ok: #276749;
+    --ok-bg: rgba(72, 187, 120, 0.16);
+    --bad: #9b2c2c;
+    --bad-bg: rgba(245, 101, 101, 0.14);
+    --radius: 12px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --metal: radial-gradient(circle at 30% 30%, #e2e8f0, #b0b8c0);
+    --metal-pressed: radial-gradient(circle at 70% 70%, #e2e8f0, #a0aab4);
+    --metal-dark: radial-gradient(circle at 30% 30%, #718096, #2d3748);
+    --bevel: inset 0 1px 0 rgba(255,255,255,0.9),
+             inset 0 -1px 0 rgba(0,0,0,0.4),
+             inset -1px 0 0 rgba(0,0,0,0.3),
+             inset 1px 0 0 rgba(255,255,255,0.6),
+             0 4px 8px rgba(0,0,0,0.35),
+             0 1px 2px rgba(0,0,0,0.2);
+    --bevel-pressed: inset 0 2px 5px rgba(0,0,0,0.35),
+                     inset 0 -1px 0 rgba(255,255,255,0.4),
+                     0 1px 2px rgba(255,255,255,0.3);
+    --panel: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e0 100%);
+    --panel-shadow: 0 8px 24px rgba(0,0,0,0.15),
+                    inset 0 1px 0 rgba(255,255,255,0.5),
+                    inset 0 -1px 0 rgba(0,0,0,0.1);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; height: 100%; }
+html { background: #a0aec0; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: linear-gradient(160deg, #e2e8f0 0%, #cbd5e0 40%, #a0aec0 100%) fixed;
+    min-height: 100%;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+}
+button { font: inherit; }
+
+/* ---------- App frame ---------- */
+.app {
+    display: flex; flex-direction: column;
+    min-height: 100vh; min-height: 100dvh;
+    padding-left: var(--safe-left); padding-right: var(--safe-right);
+}
+header.topbar {
+    position: sticky; top: 0; z-index: 50;
+    padding: calc(var(--safe-top) + 10px) 16px 10px;
+    background: linear-gradient(180deg, #f1f5f9 0%, #cbd5e0 100%);
+    border-bottom: 1px solid var(--steel-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 2px 6px rgba(0,0,0,0.15);
+}
+.topbar-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; align-items: center; gap: 12px;
+}
+.brand { display: flex; flex-direction: column; line-height: 1.1; flex: 1; min-width: 0; }
+.brand h1 {
+    margin: 0; font-size: 24px; font-weight: 800; letter-spacing: 0.5px;
+    color: var(--text);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.8), 0 -1px 0 rgba(0,0,0,0.15);
+}
+.brand span { font-size: 12px; color: var(--text-dim); font-weight: 600; letter-spacing: 0.3px; }
+.status-chip {
+    font-size: 14px; font-weight: 700; white-space: nowrap;
+    padding: 7px 12px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--steel-line);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.15);
+}
+.icon-btn {
+    width: 44px; height: 44px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: var(--radius);
+}
+.icon-btn svg { width: 22px; height: 22px; }
+
+main {
+    flex: 1; width: 100%; max-width: 1100px; margin: 0 auto;
+    padding: 16px 16px 24px;
+}
+
+/* ---------- Buttons (ScoreKeeper Grey .btn-secondary) ---------- */
+.btn {
+    background: var(--metal);
+    color: var(--text);
+    border: 1px solid var(--steel-line);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    min-height: 48px;
+    font-size: 16px; font-weight: 700; letter-spacing: 0.2px;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.6);
+    box-shadow: var(--bevel);
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: transform 0.06s ease, box-shadow 0.12s ease, filter 0.12s ease;
+    touch-action: manipulation;
+    user-select: none; -webkit-user-select: none;
+}
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn:active, .btn.pressed {
+    background: var(--metal-pressed);
+    box-shadow: var(--bevel-pressed);
+    transform: translateY(1px);
+}
+.btn:disabled { opacity: 0.45; pointer-events: none; }
+.btn:focus-visible, .dd-selected:focus-visible, .choice:focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
+.btn.primary {
+    background: var(--metal-dark);
+    color: #f7fafc;
+    border-color: #2d3748;
+    text-shadow: 0 -1px 0 rgba(0,0,0,0.5);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.35),
+                inset 0 -1px 0 rgba(0,0,0,0.5),
+                0 4px 8px rgba(0,0,0,0.35),
+                0 1px 2px rgba(0,0,0,0.2);
+}
+.btn.primary:active { background: radial-gradient(circle at 70% 70%, #718096, #1a202c); box-shadow: inset 0 2px 5px rgba(0,0,0,0.5); }
+.btn.big { min-height: 64px; font-size: 18px; width: 100%; }
+.btn.block { width: 100%; }
+
+/* ---------- Panels ---------- */
+.panel {
+    background: var(--panel);
+    border: 2px solid var(--steel-line);
+    border-radius: 16px;
+    box-shadow: var(--panel-shadow);
+    padding: 16px;
+}
+.panel + .panel { margin-top: 14px; }
+.panel h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); }
+.muted { color: var(--text-soft); }
+.hidden { display: none !important; }
+
+/* ---------- Custom dropdown (ScoreKeeper Grey) ---------- */
+.custom-dropdown { position: relative; width: 100%; }
+.dd-selected {
+    width: 100%; min-height: 48px; text-align: left;
+    background: var(--metal);
+    color: var(--text);
+    border: 1px solid var(--steel-line);
+    border-radius: 8px;
+    padding: 12px 40px 12px 14px;
+    font-size: 16px; font-weight: 600;
+    box-shadow: var(--bevel);
+    cursor: pointer; position: relative;
+}
+.dd-selected::after {
+    content: ""; position: absolute; right: 16px; top: 50%;
+    width: 9px; height: 9px; margin-top: -7px;
+    border-right: 2.5px solid var(--text); border-bottom: 2.5px solid var(--text);
+    transform: rotate(45deg); transition: transform 0.2s ease, margin 0.2s ease;
+}
+.custom-dropdown.open .dd-selected { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.custom-dropdown.open .dd-selected::after { transform: rotate(-135deg); margin-top: -2px; }
+.custom-dropdown-list {
+    position: absolute; top: 100%; left: 0; right: 0;
+    max-height: 0; overflow: hidden;
+    background: rgba(248, 250, 252, 0.98);
+    color: #2d3748;
+    border: 2px solid #cbd5e0; border-top: none;
+    border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;
+    z-index: 1000;
+    transition: max-height 0.3s ease;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+    visibility: hidden;
+}
+.custom-dropdown.open .custom-dropdown-list { max-height: 320px; overflow-y: auto; visibility: visible; }
+.dropdown-list-item {
+    padding: 13px 14px; font-size: 16px; color: #2d3748; cursor: pointer;
+    border-bottom: 1px solid #e2e8f0;
+}
+.dropdown-list-item:last-child { border-bottom: none; }
+.dropdown-list-item:active, .dropdown-list-item:hover { background: #e2e8f0; }
+.dropdown-list-item.selected { font-weight: 700; background: #edf2f7; }
+.dropdown-list-item.selected::before { content: "✓ "; }
+
+/* ---------- Capture screen ---------- */
+.capture-grid { display: grid; gap: 14px; }
+.hero {
+    text-align: center; padding: 22px 16px;
+}
+.hero .qnum { font-size: 15px; font-weight: 700; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+.hero h2 { font-size: 22px; text-transform: none; letter-spacing: 0; color: var(--text); margin: 6px 0 8px; }
+.hero p { margin: 0 auto; max-width: 440px; color: var(--text-dim); font-size: 15px; line-height: 1.45; }
+.capture-actions { display: grid; gap: 12px; }
+.capture-actions .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+.thumb {
+    position: relative; width: 96px; height: 96px; border-radius: 10px; overflow: hidden;
+    border: 2px solid var(--steel-line); box-shadow: inset 0 1px 3px rgba(0,0,0,0.2);
+    background: #e2e8f0;
+}
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .rm {
+    position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; min-height: 0; padding: 0;
+    border-radius: 50%; font-size: 15px; line-height: 1;
+}
+.photo-preview {
+    width: 100%; max-height: 46vh; object-fit: contain; display: block;
+    border-radius: 10px; background: #e2e8f0; border: 1px solid var(--steel-line);
+}
+.tip { font-size: 13px; color: var(--text-dim); line-height: 1.4; margin: 10px 0 0; }
+
+/* ---------- Loading ---------- */
+.loading { text-align: center; padding: 48px 16px; }
+.spinner {
+    width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #4a5568, #cbd5e0, #4a5568);
+    -webkit-mask: radial-gradient(circle, transparent 55%, #000 57%);
+            mask: radial-gradient(circle, transparent 55%, #000 57%);
+    animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Result ---------- */
+.result-grid { display: grid; gap: 14px; }
+.meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.tag {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--metal); border: 1px solid var(--steel-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+}
+.tag.warn { background: #fefcbf; border-color: #d69e2e; color: #744210; }
+.question-text { font-size: 18px; line-height: 1.5; font-weight: 600; margin: 0; white-space: pre-wrap; }
+.choices { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
+.choice {
+    display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left;
+    padding: 12px 14px; min-height: 52px;
+    background: rgba(255,255,255,0.65);
+    border: 2px solid var(--steel-light); border-radius: var(--radius);
+    font-size: 17px; line-height: 1.4; color: var(--text);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+}
+button.choice { cursor: pointer; }
+button.choice:active { background: #e2e8f0; }
+.choice .letter {
+    flex: none; width: 30px; height: 30px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px;
+    background: var(--metal); border: 1px solid var(--steel-line); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+}
+.choice .ctext { flex: 1; padding-top: 3px; }
+.choice .mark { flex: none; font-weight: 800; padding-top: 3px; font-size: 14px; }
+.choice.correct { border-color: var(--ok); background: var(--ok-bg); }
+.choice.correct .letter { background: var(--ok); color: #fff; border-color: var(--ok); }
+.choice.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.choice.wrong .letter { background: var(--bad); color: #fff; border-color: var(--bad); }
+.choice.picked { box-shadow: 0 0 0 2px rgba(45,55,72,0.25) inset; }
+.pick-hint { margin: 12px 0 0; font-size: 14px; color: var(--text-dim); font-weight: 600; }
+
+.answer-box {
+    border-left: 6px solid var(--ok);
+    background: linear-gradient(145deg, #f0fff4 0%, #e2e8f0 100%);
+}
+.answer-box .answer { font-size: 22px; font-weight: 800; margin: 0; line-height: 1.3; }
+.verdict { margin-top: 10px; font-weight: 700; font-size: 15px; }
+.verdict.ok { color: var(--ok); }
+.verdict.bad { color: var(--bad); }
+.explain p { margin: 0 0 10px; line-height: 1.55; font-size: 16px; }
+.explain p:last-child { margin-bottom: 0; }
+.rule {
+    margin-top: 12px; padding: 12px; border-radius: 10px;
+    background: rgba(255,255,255,0.6); border: 1px dashed var(--steel-line);
+    font-size: 15px; line-height: 1.5;
+}
+.rule strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 4px; }
+.whynot { margin: 10px 0 0; padding-left: 18px; }
+.whynot li { margin: 0 0 8px; line-height: 1.45; font-size: 15px; }
+.selfmark { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.selfmark .btn.on { background: var(--metal-pressed); box-shadow: var(--bevel-pressed); }
+.result-photo { display: block; }
+details.photo-toggle summary { cursor: pointer; font-weight: 700; font-size: 14px; color: var(--text-dim); padding: 4px 0; }
+details.photo-toggle img { margin-top: 10px; }
+.reveal-row { margin-top: 14px; }
+
+/* ---------- Review ---------- */
+.score-hero { text-align: center; padding: 22px 16px; }
+.score-big { font-size: 56px; font-weight: 800; line-height: 1; margin: 6px 0; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
+.score-sub { font-size: 15px; color: var(--text-dim); font-weight: 600; }
+.cat-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.cat-table th, .cat-table td { padding: 9px 6px; text-align: left; border-bottom: 1px solid var(--steel-light); }
+.cat-table th { background: linear-gradient(180deg, #cbd5e0, #a0aec0); font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; }
+.cat-table th:first-child { border-top-left-radius: 8px; }
+.cat-table th:last-child { border-top-right-radius: 8px; }
+.cat-table td.num, .cat-table th.num { text-align: right; }
+.review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.review-item { padding: 14px; }
+.review-item .rhead { display: flex; gap: 10px; align-items: flex-start; }
+.review-item .rnum {
+    flex: none; width: 34px; height: 34px; border-radius: 10px;
+    display: inline-flex; align-items: center; justify-content: center; font-weight: 800;
+    background: var(--metal); border: 1px solid var(--steel-line); box-shadow: var(--bevel);
+}
+.review-item .rnum.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+.review-item .rnum.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+.review-item .rq { flex: 1; font-weight: 600; line-height: 1.45; white-space: pre-wrap; }
+.review-item dl { margin: 10px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 15px; }
+.review-item dt { font-weight: 700; color: var(--text-dim); }
+.review-item dd { margin: 0; }
+.review-item details { margin-top: 10px; }
+.review-item summary { cursor: pointer; font-weight: 700; color: var(--text-dim); font-size: 14px; }
+.review-item .rexp { margin-top: 8px; font-size: 15px; line-height: 1.5; }
+.review-item .rexp p { margin: 0 0 8px; }
+.empty-note { text-align: center; padding: 20px; }
+
+/* ---------- Bottom action bar ---------- */
+footer.actionbar {
+    position: sticky; bottom: 0; z-index: 50;
+    padding: 10px 16px calc(var(--safe-bottom) + 10px);
+    background: linear-gradient(180deg, #cbd5e0 0%, #a0aec0 100%);
+    border-top: 1px solid var(--steel-line);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 -2px 6px rgba(0,0,0,0.12);
+}
+.actionbar-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px;
+}
+
+/* ---------- Modal ---------- */
+.modal-backdrop {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(26, 32, 44, 0.55);
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+}
+.modal {
+    width: 100%; max-width: 520px; max-height: 100%; overflow-y: auto;
+    background: var(--panel);
+    border: 3px solid var(--steel-line);
+    border-radius: 18px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(0,0,0,0.1);
+    padding: 20px;
+}
+.modal h3 { margin: 0 0 6px; font-size: 20px; }
+.modal p { line-height: 1.5; }
+.field { margin-top: 16px; }
+.field label { display: block; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); margin-bottom: 6px; }
+.field .hint { font-size: 13px; color: var(--text-soft); margin-top: 6px; line-height: 1.4; }
+.input-wrap { display: flex; gap: 8px; }
+input.text {
+    flex: 1; min-width: 0; min-height: 48px; font-size: 16px;
+    padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--steel-line);
+    background: #f8fafc; color: var(--text);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.12);
+}
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.test-result { font-size: 14px; font-weight: 600; margin-top: 8px; min-height: 1.2em; }
+
+/* ---------- Toast ---------- */
+.toast {
+    position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 90px); transform: translateX(-50%);
+    z-index: 300; max-width: calc(100% - 32px);
+    background: #2d3748; color: #f7fafc; padding: 12px 18px; border-radius: 12px;
+    font-size: 15px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.toast.show { opacity: 1; }
+
+/* ---------- Responsive: iPad / wide ---------- */
+@media (min-width: 700px) {
+    main { padding: 22px 24px 28px; }
+    .question-text { font-size: 20px; }
+    .choice { font-size: 18px; }
+    .actionbar-inner { max-width: 760px; }
+}
+/* Landscape: two columns */
+@media (orientation: landscape) and (min-width: 640px) {
+    .capture-grid.has-photos { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .result-grid.two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .result-grid.two-col .panel + .panel { margin-top: 0; }
+    .col { display: grid; gap: 14px; align-content: start; }
+    .col .panel + .panel { margin-top: 0; }
+    .review-layout { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr); gap: 14px; align-items: start; }
+    .review-layout .review-side { position: sticky; top: 80px; }
+}
+/* Short landscape phones: compact chrome */
+@media (max-height: 500px) {
+    header.topbar { padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; }
+    .brand h1 { font-size: 20px; }
+    .brand span { display: none; }
+    .icon-btn { width: 40px; height: 40px; }
+    main { padding-top: 10px; }
+    .btn { min-height: 42px; padding: 8px 14px; }
+    .btn.big { min-height: 52px; }
+    footer.actionbar { padding-top: 6px; padding-bottom: calc(var(--safe-bottom) + 6px); }
+    .hero { padding: 12px; }
+    .photo-preview { max-height: 60vh; }
+}
+@media (max-width: 360px) {
+    .actionbar-inner { gap: 6px; }
+    .btn { padding: 10px 8px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation-duration: 2s !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand">
+                <h1>TesterUp</h1>
+                <span>Français canadien</span>
+            </div>
+            <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
+            <button class="btn icon-btn" id="settingsBtn" aria-label="Settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main id="main">
+        <!-- CAPTURE -->
+        <section id="screenCapture">
+            <div class="capture-grid" id="captureGrid">
+                <div class="col">
+                    <div class="panel hero">
+                        <div class="qnum" id="captureQnum">Question 1</div>
+                        <h2>Take a picture of the question</h2>
+                        <p>Frame the question and all of its answer choices. For a dropdown, open the list first so every option is visible.</p>
+                    </div>
+                    <div class="panel" id="keyWarning" hidden>
+                        <h2>Setup needed</h2>
+                        <p style="margin:0 0 12px;line-height:1.5">TesterUp needs your Anthropic API key to read questions. It stays on this device only.</p>
+                        <button class="btn block" id="openSettingsFromWarning">Open Settings</button>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="panel capture-actions">
+                        <button class="btn primary big" id="cameraBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                            <span id="cameraBtnLabel">Take Photo</span>
+                        </button>
+                        <button class="btn block" id="libraryBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+                            Choose from Photos
+                        </button>
+                        <div id="photosArea" hidden>
+                            <div class="thumbs" id="thumbs"></div>
+                            <p class="tip">Add a second photo if the choices did not fit in the first one.</p>
+                        </div>
+                        <button class="btn primary big" id="analyzeBtn" hidden>Get Answer</button>
+                    </div>
+                </div>
+            </div>
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+            <input type="file" id="libraryInput" accept="image/*" multiple hidden>
+        </section>
+
+        <!-- LOADING -->
+        <section id="screenLoading" hidden>
+            <div class="panel loading">
+                <div class="spinner" aria-hidden="true"></div>
+                <h2 style="text-transform:none;letter-spacing:0;font-size:20px;color:var(--text)">Reading the question…</h2>
+                <p class="muted" id="loadingSub">Checking the choices and the rule behind them.</p>
+                <button class="btn" id="cancelBtn" style="margin-top:12px">Cancel</button>
+            </div>
+        </section>
+
+        <!-- RESULT -->
+        <section id="screenResult" hidden>
+            <div class="result-grid" id="resultGrid"></div>
+        </section>
+
+        <!-- REVIEW -->
+        <section id="screenReview" hidden>
+            <div id="reviewContent"></div>
+        </section>
+
+        <!-- QUIT -->
+        <section id="screenQuit" hidden>
+            <div class="panel hero" style="max-width:520px;margin:10vh auto 0">
+                <h2>TesterUp is closed</h2>
+                <p>Your test has been cleared. Swipe up from the bottom of the screen to leave the app.</p>
+                <button class="btn primary big" id="restartBtn" style="margin-top:18px">Start a New Test</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="actionbar" id="actionbar">
+        <div class="actionbar-inner" id="actionbarInner"></div>
+    </footer>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal">
+        <h3 id="settingsTitle">Settings</h3>
+        <p class="muted" style="margin:0;font-size:14px">Saved on this device only.</p>
+
+        <div class="field">
+            <label for="apiKeyInput">Anthropic API key</label>
+            <div class="input-wrap">
+                <input class="text" type="password" id="apiKeyInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-...">
+                <button class="btn" id="toggleKeyBtn" style="min-width:76px">Show</button>
+            </div>
+            <div class="hint">Create one at console.anthropic.com → API Keys. Usage is billed to your Anthropic account.</div>
+        </div>
+
+        <div class="field">
+            <label>AI model</label>
+            <div class="custom-dropdown" data-setting="model"></div>
+            <div class="hint">Opus is the most accurate for tricky grammar. Sonnet answers faster.</div>
+        </div>
+
+        <div class="field">
+            <label>Explanation language</label>
+            <div class="custom-dropdown" data-setting="lang"></div>
+        </div>
+
+        <div class="field">
+            <label>Answer mode</label>
+            <div class="custom-dropdown" data-setting="mode"></div>
+            <div class="hint">"Let me answer first" hides the answer until you tap your choice, and scores it automatically.</div>
+        </div>
+
+        <div class="field">
+            <button class="btn block" id="testKeyBtn">Test Connection</button>
+            <div class="test-result" id="testResult" aria-live="polite"></div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn" id="settingsCancel">Cancel</button>
+            <button class="btn primary" id="settingsSave">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-backdrop" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal">
+        <h3 id="confirmTitle"></h3>
+        <p id="confirmText" style="margin:8px 0 0"></p>
+        <div class="modal-actions">
+            <button class="btn" id="confirmNo">Cancel</button>
+            <button class="btn primary" id="confirmYes">OK</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+'use strict';
+
+const VERSION = '1.0.1';
+const LS_SETTINGS = 'testerup_settings';
+const LS_SESSION = 'testerup_session';
+const API_URL = 'https://api.anthropic.com/v1/messages';
+
+const OPTIONS = {
+    model: [
+        { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 (recommended)' },
+        { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster)' },
+        { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest)' }
+    ],
+    lang: [
+        { value: 'en', label: 'English' },
+        { value: 'fr', label: 'Français' },
+        { value: 'both', label: 'Bilingual (English + français)' }
+    ],
+    mode: [
+        { value: 'show', label: 'Show the answer right away' },
+        { value: 'quiz', label: 'Let me answer first' }
+    ]
+};
+
+const DEFAULT_SETTINGS = { apiKey: '', model: 'claude-opus-5-5', lang: 'en', mode: 'show' };
+
+// ---------- State ----------
+let settings = loadJSON(LS_SETTINGS, DEFAULT_SETTINGS);
+settings = Object.assign({}, DEFAULT_SETTINGS, settings);
+let session = loadJSON(LS_SESSION, null) || newSession();
+let current = freshCurrent();
+let screen = 'capture';
+let abortCtrl = null;
+let draftSettings = null;
+
+function newSession() { return { startedAt: Date.now(), questions: [] }; }
+function freshCurrent() { return { images: [], thumb: null, result: null, entryIndex: -1, revealed: false }; }
+
+function loadJSON(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch (e) { return fallback; }
+}
+function saveJSON(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch (e) {
+        // Storage full: drop review thumbnails and try again
+        if (key === LS_SESSION && value && value.questions) {
+            value.questions.forEach(q => { q.thumb = null; });
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (e2) {}
+        }
+    }
+}
+function saveSession() { saveJSON(LS_SESSION, session); }
+
+const $ = id => document.getElementById(id);
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function paragraphs(text) {
+    return String(text || '').split(/\n{2,}|\n/).map(t => t.trim()).filter(Boolean)
+        .map(t => '<p>' + esc(t) + '</p>').join('');
+}
+
+// ---------- Toast ----------
+let toastTimer = null;
+function toast(msg, ms) {
+    const t = $('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), ms || 2600);
+}
+
+// ---------- Confirm ----------
+function confirmBox(title, text, yesLabel) {
+    return new Promise(resolve => {
+        $('confirmTitle').textContent = title;
+        $('confirmText').textContent = text;
+        $('confirmYes').textContent = yesLabel || 'OK';
+        $('confirmModal').hidden = false;
+        const done = v => {
+            $('confirmModal').hidden = true;
+            $('confirmYes').onclick = null; $('confirmNo').onclick = null;
+            resolve(v);
+        };
+        $('confirmYes').onclick = () => done(true);
+        $('confirmNo').onclick = () => done(false);
+    });
+}
+
+// ---------- Custom dropdowns (ScoreKeeper style) ----------
+function buildDropdown(el, key, getVal, setVal) {
+    const opts = OPTIONS[key];
+    el.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'dd-selected';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    const list = document.createElement('div');
+    list.className = 'custom-dropdown-list'; list.setAttribute('role', 'listbox');
+    function sync() {
+        const cur = opts.find(o => o.value === getVal()) || opts[0];
+        btn.textContent = cur.label;
+        list.querySelectorAll('.dropdown-list-item').forEach(it => {
+            const sel = it.dataset.value === cur.value;
+            it.classList.toggle('selected', sel);
+            it.setAttribute('aria-selected', sel ? 'true' : 'false');
+        });
+    }
+    opts.forEach(o => {
+        const it = document.createElement('div');
+        it.className = 'dropdown-list-item'; it.dataset.value = o.value;
+        it.setAttribute('role', 'option'); it.tabIndex = 0;
+        it.textContent = o.label;
+        const choose = e => { e.stopPropagation(); setVal(o.value); sync(); close(); };
+        it.addEventListener('click', choose);
+        it.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(e); } });
+        list.appendChild(it);
+    });
+    function close() { el.classList.remove('open'); btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const willOpen = !el.classList.contains('open');
+        document.querySelectorAll('.custom-dropdown.open').forEach(d => d.classList.remove('open'));
+        if (willOpen) { el.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    });
+    el.appendChild(btn); el.appendChild(list);
+    sync();
+}
+document.addEventListener('click', () => {
+    document.querySelectorAll('.custom-dropdown.open').forEach(d => d.classList.remove('open'));
+});
+
+// ---------- Settings ----------
+function openSettings() {
+    draftSettings = Object.assign({}, settings);
+    $('apiKeyInput').value = draftSettings.apiKey || '';
+    $('apiKeyInput').type = 'password'; $('toggleKeyBtn').textContent = 'Show';
+    $('testResult').textContent = '';
+    document.querySelectorAll('#settingsModal .custom-dropdown').forEach(el => {
+        const key = el.dataset.setting;
+        buildDropdown(el, key, () => draftSettings[key], v => { draftSettings[key] = v; });
+    });
+    $('settingsModal').hidden = false;
+}
+function closeSettings() { $('settingsModal').hidden = true; }
+$('settingsBtn').addEventListener('click', openSettings);
+$('openSettingsFromWarning').addEventListener('click', openSettings);
+$('settingsCancel').addEventListener('click', closeSettings);
+$('toggleKeyBtn').addEventListener('click', () => {
+    const i = $('apiKeyInput');
+    const show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    $('toggleKeyBtn').textContent = show ? 'Hide' : 'Show';
+});
+$('settingsSave').addEventListener('click', () => {
+    draftSettings.apiKey = $('apiKeyInput').value.trim();
+    const modeChanged = draftSettings.mode !== settings.mode;
+    settings = draftSettings;
+    saveJSON(LS_SETTINGS, settings);
+    closeSettings();
+    toast('Settings saved');
+    updateKeyWarning();
+    if (modeChanged && screen === 'result') renderResult();
+});
+$('testKeyBtn').addEventListener('click', async () => {
+    const key = $('apiKeyInput').value.trim();
+    const out = $('testResult');
+    if (!key) { out.textContent = 'Enter a key first.'; out.style.color = 'var(--bad)'; return; }
+    out.textContent = 'Testing…'; out.style.color = 'var(--text-dim)';
+    try {
+        await callClaude({ apiKey: key, model: draftSettings.model, maxTokens: 16,
+            system: 'Reply with the single word OK.',
+            content: [{ type: 'text', text: 'Ping' }] });
+        out.textContent = '✓ Connected. The key works with this model.'; out.style.color = 'var(--ok)';
+    } catch (e) {
+        out.textContent = '✗ ' + e.message; out.style.color = 'var(--bad)';
+    }
+});
+
+function updateKeyWarning() { $('keyWarning').hidden = !!settings.apiKey; }
+
+// ---------- Image handling ----------
+function fileToImage(file) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { resolve({ img, url }); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+        img.src = url;
+    });
+}
+function drawScaled(img, maxDim, quality) {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+    const c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cw, ch);
+    ctx.drawImage(img, 0, 0, cw, ch);
+    return c.toDataURL('image/jpeg', quality);
+}
+async function addFiles(fileList) {
+    const files = Array.from(fileList || []).filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+    for (const f of files) {
+        if (current.images.length >= 4) { toast('Up to 4 photos per question'); break; }
+        try {
+            const { img, url } = await fileToImage(f);
+            const full = drawScaled(img, 1568, 0.86);
+            const thumb = drawScaled(img, 360, 0.6);
+            URL.revokeObjectURL(url);
+            current.images.push({ dataUrl: full, thumb });
+        } catch (e) { toast(e.message); }
+    }
+    renderCapture();
+}
+$('cameraBtn').addEventListener('click', () => { $('cameraInput').value = ''; $('cameraInput').click(); });
+$('libraryBtn').addEventListener('click', () => { $('libraryInput').value = ''; $('libraryInput').click(); });
+function onPicked(e) { const files = Array.from(e.target.files || []); e.target.value = ''; addFiles(files); }
+$('cameraInput').addEventListener('change', onPicked);
+$('libraryInput').addEventListener('change', onPicked);
+
+// ---------- Claude API ----------
+async function callClaude({ apiKey, model, system, content, maxTokens, signal }) {
+    let res;
+    try {
+        res = await fetch(API_URL, {
+            method: 'POST',
+            signal,
+            headers: {
+                'content-type': 'application/json',
+                'x-api-key': apiKey,
+                'anthropic-version': '2023-06-01',
+                'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({
+                model, max_tokens: maxTokens || 2000, system,
+                messages: [{ role: 'user', content }]
+            })
+        });
+    } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        throw new Error(navigator.onLine === false ? 'You appear to be offline.' : 'Could not reach the AI service. Check your connection.');
+    }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+        const msg = data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status);
+        if (res.status === 401) throw new Error('API key was rejected. Check it in Settings.');
+        if (res.status === 403) throw new Error('This key is not allowed to use that model.');
+        if (res.status === 404) throw new Error('Model not found. Pick another model in Settings.');
+        if (res.status === 429) throw new Error('Rate limit reached. Wait a moment and try again.');
+        if (res.status === 529 || res.status === 503) throw new Error('The AI service is busy. Try again in a moment.');
+        throw new Error(msg);
+    }
+    const text = (data && data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+    return text;
+}
+
+const SYSTEM_PROMPT = [
+    'You are an expert examiner of Canadian French (français canadien standard) as used in Government of Canada second-language evaluations, Canadian schools and professional writing.',
+    'Base every answer on recognized Canadian references: the Office québécois de la langue française (Banque de dépannage linguistique, Grand dictionnaire terminologique), the Translation Bureau resources (Termium Plus, Clés de la rédaction, Le guide du rédacteur), Le Multidictionnaire de la langue française, and Bescherelle for conjugation.',
+    'Where Canadian and European usage differ, Canadian standard usage wins (for example courriel, fin de semaine, magasiner, stationnement), but avoid anglicisms and calques that these references condemn.',
+    'Both traditional spelling and the 1990 rectifications are acceptable; if a question depends on this, say so in "note".',
+    '',
+    'You receive one or more photos that together show ONE test question with its answer choices (radio buttons, checkboxes, an open dropdown list, or a blank to fill).',
+    'Read the photo carefully, including accents, cedillas, apostrophes, hyphens and capital letters. Transcribe exactly what you see; never correct the question text itself.',
+    'If several questions are visible, answer the one that is most complete and central, and mention this in "note".',
+    'Work out the correct answer step by step internally, checking agreement, tense and mood, spelling, prepositions and meaning, then commit to one answer.',
+    '',
+    'Respond with ONLY a JSON object, no markdown fences, no text before or after, using this shape:',
+    '{',
+    '  "readable": true,',
+    '  "question": "the full question text as printed, with the blank shown as ___",',
+    '  "questionType": "multiple_choice | dropdown | fill_in | true_false | other",',
+    '  "choices": [ { "label": "A", "text": "choice text exactly as printed" } ],',
+    '  "correctIndex": 0,',
+    '  "correctAnswer": "the correct choice text, or the word or phrase if there are no choices",',
+    '  "completedSentence": "the full sentence with the correct answer filled in, or empty string",',
+    '  "category": "Grammar | Spelling | Conjugation | Vocabulary | Punctuation | Syntax | Other",',
+    '  "explanation": "2 to 5 short sentences explaining why this answer is correct",',
+    '  "rule": "the general rule in one or two sentences, with a short extra example",',
+    '  "whyNotOthers": [ { "choice": "choice text", "reason": "one sentence on why it is wrong" } ],',
+    '  "confidence": "high | medium | low",',
+    '  "note": "anything the learner should know (ambiguity, partially visible text, Canadian vs France usage), or empty string"',
+    '}',
+    'Use the labels printed on the test (A, B, 1, 2...). If none are printed, label choices A, B, C... in order.',
+    'correctIndex is the zero-based position in "choices", or null when there are no choices.',
+    'If the image is unreadable or does not contain a French language question, return {"readable": false, "note": "what the learner should do, for example retake the photo closer"}.'
+].join('\n');
+
+function langInstruction(lang) {
+    if (lang === 'fr') return 'Write "explanation", "rule", "whyNotOthers" reasons and "note" in French (Canadian French).';
+    if (lang === 'both') return 'Write "explanation" and "rule" in French first, then the same content in English after a blank line. Write "whyNotOthers" reasons and "note" in English.';
+    return 'Write "explanation", "rule", "whyNotOthers" reasons and "note" in clear English, keeping all French words, examples and forms in French.';
+}
+
+function parseJSON(text) {
+    let t = String(text || '').trim();
+    t = t.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '');
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a === -1 || b === -1) throw new Error('The AI reply could not be read. Try again.');
+    return JSON.parse(t.slice(a, b + 1));
+}
+
+function normalizeResult(r) {
+    const out = {
+        readable: r.readable !== false,
+        question: String(r.question || '').trim(),
+        questionType: r.questionType || 'other',
+        choices: Array.isArray(r.choices) ? r.choices.map((c, i) => ({
+            label: String((c && c.label) || String.fromCharCode(65 + i)),
+            text: String((c && (c.text != null ? c.text : c)) || '')
+        })) : [],
+        correctIndex: Number.isInteger(r.correctIndex) ? r.correctIndex : null,
+        correctAnswer: String(r.correctAnswer || '').trim(),
+        completedSentence: String(r.completedSentence || '').trim(),
+        category: String(r.category || 'Other').trim(),
+        explanation: String(r.explanation || '').trim(),
+        rule: String(r.rule || '').trim(),
+        whyNotOthers: Array.isArray(r.whyNotOthers) ? r.whyNotOthers.filter(w => w && w.reason) : [],
+        confidence: String(r.confidence || 'high').toLowerCase(),
+        note: String(r.note || '').trim()
+    };
+    if (out.correctIndex != null && (out.correctIndex < 0 || out.correctIndex >= out.choices.length)) out.correctIndex = null;
+    if (out.correctIndex == null && out.correctAnswer && out.choices.length) {
+        const norm = s => s.toLowerCase().replace(/\s+/g, ' ').trim();
+        const idx = out.choices.findIndex(c => norm(c.text) === norm(out.correctAnswer));
+        if (idx >= 0) out.correctIndex = idx;
+    }
+    if (!out.correctAnswer && out.correctIndex != null) out.correctAnswer = out.choices[out.correctIndex].text;
+    return out;
+}
+
+async function analyze() {
+    if (!settings.apiKey) { openSettings(); toast('Add your API key first'); return; }
+    if (!current.images.length) return;
+    show('loading');
+    abortCtrl = new AbortController();
+    const content = current.images.map(im => ({
+        type: 'image',
+        source: { type: 'base64', media_type: 'image/jpeg', data: im.dataUrl.split(',')[1] }
+    }));
+    content.push({ type: 'text', text:
+        (current.images.length > 1 ? 'These ' + current.images.length + ' photos show the same question. ' : '') +
+        'Read the test question and its choices, then give the correct answer. ' + langInstruction(settings.lang) });
+    try {
+        let raw = await callClaude({ apiKey: settings.apiKey, model: settings.model, system: SYSTEM_PROMPT, content, maxTokens: 2000, signal: abortCtrl.signal });
+        let parsed;
+        try { parsed = parseJSON(raw); }
+        catch (e) {
+            // one retry asking for strict JSON
+            raw = await callClaude({ apiKey: settings.apiKey, model: settings.model, system: SYSTEM_PROMPT,
+                content: content.slice(0, -1).concat([{ type: 'text', text: content[content.length - 1].text + ' Return valid JSON only.' }]),
+                maxTokens: 2000, signal: abortCtrl.signal });
+            parsed = parseJSON(raw);
+        }
+        const result = normalizeResult(parsed);
+        if (!result.readable) {
+            show('capture');
+            toast(result.note || 'Could not read the question. Retake the photo closer and in good light.', 4500);
+            return;
+        }
+        current.result = result;
+        current.revealed = settings.mode !== 'quiz';
+        const entry = {
+            n: session.questions.length + 1,
+            time: Date.now(),
+            question: result.question,
+            choices: result.choices,
+            correctIndex: result.correctIndex,
+            correctAnswer: result.correctAnswer,
+            completedSentence: result.completedSentence,
+            category: result.category,
+            explanation: result.explanation,
+            rule: result.rule,
+            whyNotOthers: result.whyNotOthers,
+            confidence: result.confidence,
+            note: result.note,
+            picked: null,        // index of choice the user picked
+            selfMark: null,      // 'right' | 'wrong' when there are no choices
+            thumb: current.images[0] ? current.images[0].thumb : null
+        };
+        session.questions.push(entry);
+        current.entryIndex = session.questions.length - 1;
+        saveSession();
+        show('result');
+    } catch (e) {
+        if (e.name === 'AbortError') { show('capture'); return; }
+        show('capture');
+        toast(e.message || 'Something went wrong.', 4500);
+    } finally {
+        abortCtrl = null;
+    }
+}
+$('analyzeBtn').addEventListener('click', analyze);
+$('cancelBtn').addEventListener('click', () => { if (abortCtrl) abortCtrl.abort(); });
+
+// ---------- Scoring helpers ----------
+function entryOutcome(q) {
+    if (q.choices && q.choices.length && q.correctIndex != null) {
+        if (q.picked == null) return null;
+        return q.picked === q.correctIndex ? 'right' : 'wrong';
+    }
+    return q.selfMark || null;
+}
+function scoreSummary() {
+    let right = 0, scored = 0;
+    session.questions.forEach(q => { const o = entryOutcome(q); if (o) { scored++; if (o === 'right') right++; } });
+    return { right, scored, total: session.questions.length };
+}
+function updateChip() {
+    const s = scoreSummary();
+    const qn = screen === 'review' ? s.total : (current.entryIndex >= 0 ? current.entryIndex + 1 : s.total + 1);
+    let txt = screen === 'review' ? 'Results' : 'Q' + qn;
+    if (s.scored) txt += ' · ' + s.right + '/' + s.scored;
+    $('statusChip').textContent = txt;
+}
+
+// ---------- Rendering ----------
+function show(name) {
+    screen = name;
+    ['capture', 'loading', 'result', 'review', 'quit'].forEach(n => {
+        $('screen' + n.charAt(0).toUpperCase() + n.slice(1)).hidden = n !== name;
+    });
+    if (name === 'capture') renderCapture();
+    if (name === 'result') renderResult();
+    if (name === 'review') renderReview();
+    renderActionbar();
+    updateChip();
+    window.scrollTo(0, 0);
+}
+
+function renderCapture() {
+    const n = session.questions.length + 1;
+    $('captureQnum').textContent = 'Question ' + n;
+    const has = current.images.length > 0;
+    $('photosArea').hidden = !has;
+    $('analyzeBtn').hidden = !has;
+    $('captureGrid').classList.toggle('has-photos', true);
+    $('cameraBtnLabel').textContent = has ? 'Add Another Photo' : 'Take Photo';
+    $('cameraBtn').classList.toggle('primary', !has);
+    $('thumbs').innerHTML = current.images.map((im, i) =>
+        '<div class="thumb"><img src="' + im.thumb + '" alt="Photo ' + (i + 1) + '">' +
+        '<button class="btn rm" data-rm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">✕</button></div>'
+    ).join('');
+    $('thumbs').querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
+        current.images.splice(+b.dataset.rm, 1); renderCapture();
+    }));
+    updateKeyWarning();
+}
+
+function renderResult() {
+    const q = session.questions[current.entryIndex];
+    const r = current.result;
+    if (!q || !r) { show('capture'); return; }
+    const hasChoices = q.choices.length > 0 && q.correctIndex != null;
+    const revealed = current.revealed || q.picked != null || q.selfMark != null;
+    current.revealed = revealed;
+
+    let choicesHtml = '';
+    if (q.choices.length) {
+        choicesHtml = '<ul class="choices">' + q.choices.map((c, i) => {
+            let cls = 'choice';
+            let mark = '';
+            if (revealed && i === q.correctIndex) { cls += ' correct'; mark = '✓ Correct'; }
+            if (q.picked === i) {
+                cls += ' picked';
+                if (revealed && i !== q.correctIndex) { cls += ' wrong'; mark = 'Your choice'; }
+                else if (revealed) { mark = '✓ Your choice'; }
+            }
+            const inner = '<span class="letter">' + esc(c.label) + '</span><span class="ctext">' + esc(c.text) + '</span>' + (mark ? '<span class="mark">' + esc(mark) + '</span>' : '');
+            return '<li>' + (hasChoices
+                ? '<button class="' + cls + '" data-pick="' + i + '">' + inner + '</button>'
+                : '<div class="' + cls + '">' + inner + '</div>') + '</li>';
+        }).join('') + '</ul>';
+    }
+
+    let pickHint = '';
+    if (hasChoices && q.picked == null) {
+        pickHint = revealed
+            ? '<p class="pick-hint">Tap the choice you made on the test to record your score.</p>'
+            : '<p class="pick-hint">Tap your answer to see if you got it right.</p>';
+    }
+
+    const tags = '<div class="meta-row"><span class="tag">' + esc(q.category) + '</span>' +
+        (q.confidence && q.confidence !== 'high' ? '<span class="tag warn">' + esc(q.confidence) + ' confidence</span>' : '') +
+        '</div>';
+
+    const questionPanel =
+        '<div class="panel">' + tags +
+        '<p class="question-text">' + esc(q.question || '(Question text not detected)') + '</p>' +
+        choicesHtml + pickHint +
+        (!revealed ? '<div class="reveal-row"><button class="btn block" id="revealBtn">Show Answer</button></div>' : '') +
+        '</div>';
+
+    const photoPanel = current.images.length
+        ? '<div class="panel"><details class="photo-toggle"><summary>Your photo' + (current.images.length > 1 ? 's' : '') + '</summary>' +
+          current.images.map(im => '<img class="photo-preview" src="' + im.dataUrl + '" alt="Captured question">').join('') +
+          '</details><button class="btn block" id="rescanBtn" style="margin-top:12px">Misread? Retake Photo</button></div>'
+        : '';
+
+    let answerPanel = '', explainPanel = '';
+    if (revealed) {
+        const outcome = entryOutcome(q);
+        const verdict = outcome === 'right' ? '<div class="verdict ok">✓ You got it right.</div>'
+            : outcome === 'wrong' ? '<div class="verdict bad">✗ Not this time. Review the rule below.</div>' : '';
+        const selfMark = !hasChoices
+            ? '<div class="selfmark"><button class="btn' + (q.selfMark === 'right' ? ' on' : '') + '" data-self="right">✓ I got it</button>' +
+              '<button class="btn' + (q.selfMark === 'wrong' ? ' on' : '') + '" data-self="wrong">✗ I missed it</button></div>'
+            : '';
+        answerPanel =
+            '<div class="panel answer-box"><h2>Correct answer</h2>' +
+            '<p class="answer">' + (hasChoices ? esc(q.choices[q.correctIndex].label) + '. ' : '') + esc(q.correctAnswer) + '</p>' +
+            (q.completedSentence ? '<p style="margin:8px 0 0;line-height:1.5;font-style:italic">' + esc(q.completedSentence) + '</p>' : '') +
+            verdict + selfMark + '</div>';
+        explainPanel =
+            '<div class="panel explain"><h2>Why</h2>' + paragraphs(q.explanation) +
+            (q.rule ? '<div class="rule"><strong>Rule</strong>' + paragraphs(q.rule) + '</div>' : '') +
+            (q.whyNotOthers && q.whyNotOthers.length
+                ? '<h2 style="margin-top:14px">Why not the others</h2><ul class="whynot">' +
+                  q.whyNotOthers.map(w => '<li><strong>' + esc(w.choice || '') + '</strong>' + (w.choice ? ': ' : '') + esc(w.reason) + '</li>').join('') + '</ul>'
+                : '') +
+            (q.note ? '<div class="rule"><strong>Note</strong>' + paragraphs(q.note) + '</div>' : '') +
+            '</div>';
+    }
+
+    const grid = $('resultGrid');
+    grid.classList.toggle('two-col', revealed);
+    grid.innerHTML = revealed
+        ? '<div class="col">' + questionPanel + photoPanel + '</div><div class="col">' + answerPanel + explainPanel + '</div>'
+        : questionPanel + photoPanel;
+
+    grid.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+        q.picked = +b.dataset.pick;
+        current.revealed = true;
+        saveSession();
+        renderResult(); renderActionbar(); updateChip();
+    }));
+    grid.querySelectorAll('[data-self]').forEach(b => b.addEventListener('click', () => {
+        q.selfMark = q.selfMark === b.dataset.self ? null : b.dataset.self;
+        saveSession();
+        renderResult(); updateChip();
+    }));
+    const rv = $('revealBtn');
+    if (rv) rv.addEventListener('click', () => { current.revealed = true; renderResult(); renderActionbar(); });
+    const rs = $('rescanBtn');
+    if (rs) rs.addEventListener('click', () => {
+        session.questions.splice(current.entryIndex, 1);
+        renumber(); saveSession();
+        const keep = current.images;
+        current = freshCurrent(); current.images = keep;
+        show('capture');
+    });
+}
+
+function renumber() { session.questions.forEach((q, i) => { q.n = i + 1; }); }
+
+function renderReview() {
+    const s = scoreSummary();
+    const pct = s.scored ? Math.round(100 * s.right / s.scored) : null;
+    const cats = {};
+    session.questions.forEach(q => {
+        const c = q.category || 'Other';
+        cats[c] = cats[c] || { total: 0, right: 0, scored: 0 };
+        cats[c].total++;
+        const o = entryOutcome(q);
+        if (o) { cats[c].scored++; if (o === 'right') cats[c].right++; }
+    });
+    const catRows = Object.keys(cats).sort().map(c =>
+        '<tr><td>' + esc(c) + '</td><td class="num">' + cats[c].total + '</td><td class="num">' +
+        (cats[c].scored ? cats[c].right + '/' + cats[c].scored : '–') + '</td></tr>').join('');
+
+    const side =
+        '<div class="review-side"><div class="panel score-hero">' +
+        '<h2>Test score</h2>' +
+        '<div class="score-big">' + (pct == null ? '–' : pct + '%') + '</div>' +
+        '<div class="score-sub">' + (s.scored ? s.right + ' of ' + s.scored + ' correct' : 'No answers recorded') +
+        (s.total > s.scored ? '<br>' + (s.total - s.scored) + ' not scored' : '') + '</div></div>' +
+        (s.total ? '<div class="panel"><h2>By category</h2><table class="cat-table"><thead><tr><th>Category</th><th class="num">Qs</th><th class="num">Score</th></tr></thead><tbody>' + catRows + '</tbody></table></div>' : '') +
+        '</div>';
+
+    const list = s.total
+        ? '<ol class="review-list">' + session.questions.map(q => {
+            const o = entryOutcome(q);
+            const numCls = o === 'right' ? 'ok' : o === 'wrong' ? 'bad' : '';
+            const yours = q.picked != null && q.choices[q.picked]
+                ? esc(q.choices[q.picked].label + '. ' + q.choices[q.picked].text) + (o === 'right' ? ' ✓' : ' ✗')
+                : q.selfMark === 'right' ? 'Marked correct ✓' : q.selfMark === 'wrong' ? 'Marked incorrect ✗' : 'Not recorded';
+            const correct = (q.correctIndex != null && q.choices[q.correctIndex] ? q.choices[q.correctIndex].label + '. ' : '') + (q.correctAnswer || '');
+            return '<li class="panel review-item"><div class="rhead"><span class="rnum ' + numCls + '">' + q.n + '</span>' +
+                '<div class="rq">' + esc(q.question) + '</div></div>' +
+                '<dl><dt>Answer</dt><dd><strong>' + esc(correct) + '</strong></dd>' +
+                '<dt>You</dt><dd>' + yours + '</dd>' +
+                '<dt>Type</dt><dd>' + esc(q.category) + '</dd></dl>' +
+                '<details><summary>Explanation</summary><div class="rexp">' + paragraphs(q.explanation) +
+                (q.rule ? '<div class="rule"><strong>Rule</strong>' + paragraphs(q.rule) + '</div>' : '') + '</div></details></li>';
+        }).join('') + '</ol>'
+        : '<div class="panel empty-note"><p>No questions in this test yet.</p></div>';
+
+    $('reviewContent').innerHTML = '<div class="review-layout">' + side + '<div><div class="panel" style="padding:12px 16px;margin-bottom:12px"><h2 style="margin:0">Questions and answers</h2></div>' + list + '</div></div>';
+}
+
+function resultsText() {
+    const s = scoreSummary();
+    const pct = s.scored ? Math.round(100 * s.right / s.scored) + '%' : '–';
+    const d = new Date(session.startedAt);
+    let t = 'TesterUp results · ' + d.toLocaleDateString() + '\nScore: ' + pct + ' (' + s.right + '/' + s.scored + ')\n\n';
+    session.questions.forEach(q => {
+        const o = entryOutcome(q);
+        t += q.n + '. ' + q.question + '\n';
+        t += '   Answer: ' + (q.correctAnswer || '') + (o ? (o === 'right' ? '  ✓' : '  ✗') : '') + '\n';
+        if (q.rule) t += '   Rule: ' + q.rule.replace(/\s+/g, ' ') + '\n';
+        t += '\n';
+    });
+    return t.trim();
+}
+
+// ---------- Action bar ----------
+function renderActionbar() {
+    const bar = $('actionbarInner');
+    $('actionbar').hidden = screen === 'quit' || screen === 'loading';
+    if (screen === 'review') {
+        bar.innerHTML =
+            '<button class="btn" id="abResume">Resume</button>' +
+            '<button class="btn" id="abShare">Share</button>' +
+            '<button class="btn primary" id="abNew">New Test</button>';
+        $('abResume').onclick = () => { show(current.result ? 'result' : 'capture'); };
+        $('abShare').onclick = shareResults;
+        $('abNew').onclick = async () => {
+            if (session.questions.length && !(await confirmBox('Start a new test?', 'This clears the current results.', 'New Test'))) return;
+            session = newSession(); saveSession(); current = freshCurrent(); show('capture');
+        };
+        return;
+    }
+    const canNext = screen === 'result' && current.revealed;
+    bar.innerHTML =
+        '<button class="btn" id="abQuit">Quit</button>' +
+        '<button class="btn" id="abEnd">End Test</button>' +
+        '<button class="btn primary" id="abNext"' + (canNext ? '' : ' disabled') + '>Next ›</button>';
+    $('abQuit').onclick = quit;
+    $('abEnd').onclick = endTest;
+    $('abNext').onclick = next;
+}
+
+function next() {
+    current = freshCurrent();
+    show('capture');
+}
+function endTest() {
+    if (!session.questions.length) { toast('Answer at least one question first'); return; }
+    show('review');
+}
+async function quit() {
+    const ok = await confirmBox('Quit TesterUp?', 'Your current test and its results will be cleared.', 'Quit');
+    if (!ok) return;
+    session = newSession(); saveSession(); current = freshCurrent();
+    try { window.close(); } catch (e) {}
+    show('quit');
+}
+async function shareResults() {
+    const text = resultsText();
+    if (navigator.share) {
+        try { await navigator.share({ title: 'TesterUp results', text }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text); toast('Results copied'); }
+    catch (e) { toast('Could not copy results'); }
+}
+$('restartBtn').addEventListener('click', () => { current = freshCurrent(); show('capture'); });
+
+// ---------- Boot ----------
+// Resume an in-progress test after reload: show capture for the next question.
+show('capture');
+if (!settings.apiKey) setTimeout(openSettings, 400);
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+window.TesterUp = { VERSION, normalizeResult, _state: () => ({ settings, session, current, screen }) };
+})();
+</script>
+</body>
+</html>
