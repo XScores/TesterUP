@@ -577,7 +577,7 @@ input.text {
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand">
-                <h1>TesterUp <small class="version" id="versionTag">V6</small></h1>
+                <h1>TesterUp <small class="version" id="versionTag">V7</small></h1>
                 <span>Français canadien</span>
             </div>
             <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
@@ -802,7 +802,7 @@ input.text {
 (function () {
 'use strict';
 
-const VERSION = 'V6';
+const VERSION = 'V7';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
 
@@ -1503,6 +1503,8 @@ const SYSTEM_PROMPT = [
     '',
     'You receive one or more photos that together show ONE test question with its answer choices (radio buttons, checkboxes, an open dropdown list, or a blank to fill).',
     'Read the photo carefully, including accents, cedillas, apostrophes, hyphens and capital letters. Transcribe exactly what you see; never correct the question text itself.',
+    'Ignore any marks that show a test taker\'s selection or grading: filled radio buttons, highlighted or coloured choices, ✓ or ✗ icons, or feedback such as "Correct answer". They are not part of the question and must not influence your analysis. If official feedback is visible and disagrees with you, mention it in "note".',
+    'If any part of the question or a sentence is cut off, hidden or blurry, do not guess the missing words: say so in "note" and set confidence to "low".',
     'If several questions are visible, answer the one that is most complete and central, and mention this in "note".',
     'If NO answer choices are visible (an open question, a blank to fill, a sentence to correct, a word to conjugate, a translation), do not ask for choices: use the full context of the question to give the single most accurate answer, return an empty "choices" array and correctIndex null, put the answer in "correctAnswer" and the full corrected sentence in "completedSentence". If more than one answer is acceptable, give the best one and list the acceptable alternatives in "note".',
     '',
@@ -1514,9 +1516,14 @@ const SYSTEM_PROMPT = [
     '- "none of the above" style options: « Aucun des choix offerts », « Aucune de ces réponses », « Aucune erreur », « Toutes ces réponses ». Treat them as real options.',
     'Write what the question is asking in "task", in plain words (for example "Find the sentence that contains an error"), and copy the instruction as printed into "instruction".',
     '',
-    'STEP 2. TEST EVERY CHOICE AGAINST THAT TASK. For each choice, decide independently whether it is correct French or contains an error, checking agreement, tense and mood, spelling and accents, homophones, prepositions, punctuation, register and meaning. Record each verdict in "analysis", in the same order as "choices", BEFORE choosing the answer.',
+    'STEP 2. TEST EVERY CHOICE AGAINST THAT TASK, WITHOUT ASSUMING AN ERROR EXISTS. Tests that say « Repérez la section fautive; sinon, choisissez Aucun des choix offerts » very often contain no error at all, and the "none" option is the right answer as often as any other.',
+    'For each choice, decide independently whether it is correct French, checking agreement, tense and mood, spelling and accents, homophones, prepositions, punctuation, register and meaning.',
+    'For pronouns (en, y, le, la, les, lui, leur, dont, où), find the antecedent and the construction of the verb: verb + de → en (parler de quelque chose → en parler); verb + à with a thing → y (veiller à quelque chose → y veiller); direct object → le, la, les; verb + à with a person → lui, leur.',
+    'Mark a choice as an error ONLY if you can name the specific rule it breaks AND write the corrected form, which must differ from the printed text. A preference of style, a rarer but correct construction, or a doubt is not an error. If you cannot name the rule and the correction, the verdict is "correct".',
+    'Record each verdict in "analysis", in the same order as "choices", BEFORE choosing the answer.',
     'Then pick the choice that satisfies the task: when the task asks for an error, the answer is the choice that contains the error, not a correct one.',
-    'Choose a "none of the above" option (« Aucun des choix offerts », « Aucune erreur »...) only when your analysis shows that no other choice satisfies the task, and in that case explain why each of the others fails. Never choose it just because you are unsure.',
+    'If your analysis finds no choice that satisfies the task (for example, every section is correct in an error question), the answer is the "none of the above" option (« Aucun des choix offerts », « Aucune erreur »...). Do not invent an error to avoid choosing it, and do not choose it to avoid deciding.',
+    'Before answering, double-check: if you selected a choice as an error, re-read it in the full sentence and confirm the rule and the correction; if they do not hold up, change its verdict to "correct" and re-decide.',
     'If no printed choice satisfies the task and there is no "none of the above" option, pick the closest choice, set confidence to "low", and explain the problem in "note".',
     'If more than one choice seems to satisfy the task, re-read the instruction and the choices, then pick the best one and mention the ambiguity in "note".',
     '',
@@ -1529,7 +1536,7 @@ const SYSTEM_PROMPT = [
     '  "taskType": "find_correct | find_error | fill_blank | correct_sentence | other",',
     '  "questionType": "multiple_choice | dropdown | fill_in | true_false | other",',
     '  "choices": [ { "label": "A", "text": "choice text exactly as printed" } ],',
-    '  "analysis": [ { "label": "A", "verdict": "correct | error | not applicable", "reason": "one short sentence" } ],',
+    '  "analysis": [ { "label": "A", "verdict": "correct | error | not applicable", "reason": "one short sentence naming the rule", "correction": "for an error, the corrected form; otherwise empty string" } ],',
     '  "correctIndex": 0,',
     '  "correctAnswer": "the choice text that answers the task, or the word or phrase if there are no choices",',
     '  "completedSentence": "the full correct sentence (for an error question, the corrected version of the faulty sentence), or empty string",',
@@ -1578,7 +1585,7 @@ function normalizeResult(r) {
         task: String(r.task || '').trim(),
         taskType: String(r.taskType || '').trim(),
         analysis: Array.isArray(r.analysis) ? r.analysis.filter(a => a && (a.reason || a.verdict)).map(a => ({
-            label: String(a.label || ''), verdict: String(a.verdict || '').toLowerCase(), reason: String(a.reason || '')
+            label: String(a.label || ''), verdict: String(a.verdict || '').toLowerCase(), reason: String(a.reason || ''), correction: String(a.correction || '')
         })) : [],
         confidence: String(r.confidence || 'high').toLowerCase(),
         note: String(r.note || '').trim()
@@ -1716,6 +1723,17 @@ function renderCapture() {
 }
 
 function isErrorTask(q) { return q.taskType === 'find_error'; }
+function answerIsNone(q) {
+    const c = q.correctIndex != null && q.choices[q.correctIndex];
+    if (!c) return false;
+    if (/^\s*(aucun|aucune|none|no error)/i.test(c.text)) return true;
+    const a = (q.analysis || []).find(x => x.label === c.label);
+    return !!(a && !/^error/.test(a.verdict) && isErrorTask(q));
+}
+function answerHeading(q) {
+    if (isErrorTask(q)) return answerIsNone(q) ? 'Correct answer: no section has an error' : 'Answer: the choice with the error';
+    return 'Correct answer';
+}
 function taskBox(q) {
     if (!q.task) return '';
     return '<div class="task-box' + (isErrorTask(q) ? ' error' : '') + '"><strong>' + (isErrorTask(q) ? 'Watch out: the question asks' : 'The question asks') + '</strong>' + esc(q.task) + '</div>';
@@ -1732,7 +1750,8 @@ function analysisHTML(q) {
             const ch = q.choices.find(c => c.label === a.label) || q.choices[i];
             return '<li class="' + (isAns ? 'answer-row' : '') + '">' + verdictBadge(a.verdict) +
                 '<span><strong>' + esc(a.label || (ch ? ch.label : '')) + (ch ? '. ' + esc(ch.text) : '') + '</strong>' +
-                (isAns ? ' (answer)' : '') + (a.reason ? '<br><span style="font-weight:400">' + esc(a.reason) + '</span>' : '') + '</span></li>';
+                (isAns ? ' (answer)' : '') + (a.reason ? '<br><span style="font-weight:400">' + esc(a.reason) + '</span>' : '') +
+                (a.correction && /^error/.test(a.verdict) ? '<br><span style="font-weight:400">Correction: <em>' + esc(a.correction) + '</em></span>' : '') + '</span></li>';
         }).join('') + '</ul>';
     }
     if (q.whyNotOthers && q.whyNotOthers.length) {
@@ -1803,9 +1822,9 @@ function renderResult() {
               '<button class="btn' + (q.selfMark === 'wrong' ? ' on' : '') + '" data-self="wrong">✗ I missed it</button></div>'
             : '';
         answerPanel =
-            '<div class="panel answer-box"><h2>' + (isErrorTask(q) ? 'Answer: the choice with the error' : 'Correct answer') + '</h2>' +
+            '<div class="panel answer-box"><h2>' + answerHeading(q) + '</h2>' +
             '<p class="answer">' + (hasChoices ? esc(q.choices[q.correctIndex].label) + '. ' : '') + esc(q.correctAnswer) + '</p>' +
-            (q.completedSentence ? '<p style="margin:8px 0 0;line-height:1.5;font-style:italic">' + (isErrorTask(q) ? 'Corrected: ' : '') + esc(q.completedSentence) + '</p>' : '') +
+            (q.completedSentence ? '<p style="margin:8px 0 0;line-height:1.5;font-style:italic">' + (isErrorTask(q) && !answerIsNone(q) ? 'Corrected: ' : '') + esc(q.completedSentence) + '</p>' : '') +
             verdict + selfMark + '</div>';
         explainPanel =
             '<div class="panel explain"><h2>Why</h2>' + paragraphs(q.explanation) +
