@@ -335,6 +335,25 @@ details.photo-toggle img { margin-top: 10px; }
 .review-item .rexp p { margin: 0 0 8px; }
 .empty-note { text-align: center; padding: 20px; }
 
+/* ---------- Saved tests ---------- */
+.readout {
+    min-height: 48px; padding: 12px; border-radius: 8px; font-size: 16px; font-weight: 600;
+    background: rgba(255,255,255,0.55); border: 1px dashed var(--steel-line); color: var(--text);
+}
+.saved-banner { margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--ok); }
+.saved-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.saved-item { display: flex; align-items: center; gap: 14px; padding: 14px; }
+.saved-item .sinfo { flex: 1; min-width: 0; }
+.saved-item .sname { font-size: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved-item .sdate { font-size: 14px; color: var(--text-dim); margin-top: 2px; }
+.saved-item .smeta { font-size: 13px; color: var(--text-soft); margin-top: 2px; }
+.saved-item .sscore {
+    flex: none; min-width: 64px; text-align: center; font-size: 22px; font-weight: 800;
+    padding: 8px 10px; border-radius: 12px; background: var(--metal); border: 1px solid var(--steel-line); box-shadow: var(--bevel);
+}
+.saved-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+@media (min-width: 700px) { .saved-list { grid-template-columns: 1fr 1fr; } }
+
 /* ---------- Bottom action bar ---------- */
 footer.actionbar {
     position: sticky; bottom: 0; z-index: 50;
@@ -540,10 +559,13 @@ input.text {
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand">
-                <h1>TesterUp <small class="version" id="versionTag">V3</small></h1>
+                <h1>TesterUp <small class="version" id="versionTag">V5</small></h1>
                 <span>Français canadien</span>
             </div>
             <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
+            <button class="btn icon-btn" id="savedBtn" aria-label="Saved tests">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </button>
             <button class="btn icon-btn" id="settingsBtn" aria-label="Settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </button>
@@ -608,6 +630,11 @@ input.text {
             <div id="reviewContent"></div>
         </section>
 
+        <!-- SAVED TESTS -->
+        <section id="screenSaved" hidden>
+            <div id="savedContent"></div>
+        </section>
+
         <!-- QUIT -->
         <section id="screenQuit" hidden>
             <div class="panel hero" style="max-width:520px;margin:10vh auto 0">
@@ -628,6 +655,14 @@ input.text {
     <div class="modal">
         <h3 id="settingsTitle">Settings</h3>
         <p class="muted" style="margin:0;font-size:14px">Saved on this device only.</p>
+
+        <div class="field">
+            <button class="btn block" id="reloadAppBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                Refresh App
+            </button>
+            <div class="hint" id="reloadHint">Loads the newest version from GitHub. Your test in progress is kept.</div>
+        </div>
 
         <div class="field">
             <label>AI provider</label>
@@ -669,6 +704,31 @@ input.text {
         <div class="modal-actions">
             <button class="btn" id="settingsCancel">Cancel</button>
             <button class="btn primary" id="settingsSave">Save</button>
+        </div>
+    </div>
+</div>
+
+<!-- SAVE RESULTS MODAL -->
+<div class="modal-backdrop" id="saveModal" hidden role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="modal">
+        <h3 id="saveTitle">Save Results</h3>
+        <p class="muted" style="margin:0;font-size:14px">Saved in TesterUp on this device. You can also keep a copy as a file.</p>
+        <div class="field">
+            <label for="saveName">Your name</label>
+            <input class="text" type="text" id="saveName" autocomplete="name" autocapitalize="words" spellcheck="false" placeholder="Name" style="width:100%">
+        </div>
+        <div class="field">
+            <label>Date and time</label>
+            <div class="readout" id="saveWhen"></div>
+        </div>
+        <div class="field">
+            <label>File copy</label>
+            <div class="custom-dropdown" id="saveFileDd"></div>
+            <div class="hint">A file opens your share sheet. Choose Save to Files to keep it on your iPhone or iPad.</div>
+        </div>
+        <div class="modal-actions">
+            <button class="btn" id="saveCancel">Cancel</button>
+            <button class="btn primary" id="saveConfirm">Save</button>
         </div>
     </div>
 </div>
@@ -724,7 +784,7 @@ input.text {
 (function () {
 'use strict';
 
-const VERSION = 'V3';
+const VERSION = 'V5';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
 
@@ -1012,6 +1072,33 @@ $('refreshModelsBtn').addEventListener('click', async () => {
 });
 
 function updateKeyWarning() { $('keyWarning').hidden = !!activeKey(); }
+
+// ---------- Refresh app (pull the newest version from GitHub) ----------
+$('reloadAppBtn').addEventListener('click', async () => {
+    const btn = $('reloadAppBtn');
+    btn.disabled = true; $('reloadHint').textContent = 'Refreshing…';
+    try { sessionStorage.setItem('testerup_prev_version', VERSION); } catch (e) {}
+    try {
+        if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.unregister()));
+        }
+        if (window.caches) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+        }
+    } catch (e) {}
+    // cache-busting query makes the browser fetch a fresh copy
+    location.replace(location.pathname + '?refresh=' + Date.now());
+});
+(function reportRefresh() {
+    let prev = null;
+    try { prev = sessionStorage.getItem('testerup_prev_version'); sessionStorage.removeItem('testerup_prev_version'); } catch (e) {}
+    if (/[?&]refresh=/.test(location.search)) {
+        try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
+    if (prev) setTimeout(() => toast(prev === VERSION ? 'TesterUp is up to date (' + VERSION + ')' : 'Updated from ' + prev + ' to ' + VERSION), 600);
+})();
 
 // ---------- Image handling ----------
 function fileToImage(file) {
@@ -1534,14 +1621,17 @@ function entryOutcome(q) {
     }
     return q.selfMark || null;
 }
-function scoreSummary() {
+function scoreSummary(qs) {
+    qs = qs || session.questions;
     let right = 0, scored = 0;
-    session.questions.forEach(q => { const o = entryOutcome(q); if (o) { scored++; if (o === 'right') right++; } });
-    return { right, scored, total: session.questions.length };
+    qs.forEach(q => { const o = entryOutcome(q); if (o) { scored++; if (o === 'right') right++; } });
+    return { right, scored, total: qs.length };
 }
+function pctText(s) { return s.scored ? Math.round(100 * s.right / s.scored) + '%' : '–'; }
 function updateChip() {
     const s = scoreSummary();
     const qn = screen === 'review' ? s.total : (current.entryIndex >= 0 ? current.entryIndex + 1 : s.total + 1);
+    if (screen === 'saved') { $('statusChip').textContent = 'Saved'; return; }
     let txt = screen === 'review' ? 'Results' : 'Q' + qn;
     if (s.scored) txt += ' · ' + s.right + '/' + s.scored;
     $('statusChip').textContent = txt;
@@ -1550,12 +1640,13 @@ function updateChip() {
 // ---------- Rendering ----------
 function show(name) {
     screen = name;
-    ['capture', 'loading', 'result', 'review', 'quit'].forEach(n => {
+    ['capture', 'loading', 'result', 'review', 'saved', 'quit'].forEach(n => {
         $('screen' + n.charAt(0).toUpperCase() + n.slice(1)).hidden = n !== name;
     });
     if (name === 'capture') renderCapture();
     if (name === 'result') renderResult();
     if (name === 'review') renderReview();
+    if (name === 'saved') renderSaved();
     renderActionbar();
     updateChip();
     window.scrollTo(0, 0);
@@ -1686,11 +1777,10 @@ function renderResult() {
 
 function renumber() { session.questions.forEach((q, i) => { q.n = i + 1; }); }
 
-function renderReview() {
-    const s = scoreSummary();
-    const pct = s.scored ? Math.round(100 * s.right / s.scored) : null;
+function reviewHTML(qs, sideExtra) {
+    const s = scoreSummary(qs);
     const cats = {};
-    session.questions.forEach(q => {
+    qs.forEach(q => {
         const c = q.category || 'Other';
         cats[c] = cats[c] || { total: 0, right: 0, scored: 0 };
         cats[c].total++;
@@ -1704,14 +1794,15 @@ function renderReview() {
     const side =
         '<div class="review-side"><div class="panel score-hero">' +
         '<h2>Test score</h2>' +
-        '<div class="score-big">' + (pct == null ? '–' : pct + '%') + '</div>' +
+        '<div class="score-big">' + pctText(s) + '</div>' +
         '<div class="score-sub">' + (s.scored ? s.right + ' of ' + s.scored + ' correct' : 'No answers recorded') +
-        (s.total > s.scored ? '<br>' + (s.total - s.scored) + ' not scored' : '') + '</div></div>' +
+        (s.total > s.scored ? '<br>' + (s.total - s.scored) + ' not scored' : '') + '</div>' +
+        (sideExtra || '') + '</div>' +
         (s.total ? '<div class="panel"><h2>By category</h2><table class="cat-table"><thead><tr><th>Category</th><th class="num">Qs</th><th class="num">Score</th></tr></thead><tbody>' + catRows + '</tbody></table></div>' : '') +
         '</div>';
 
     const list = s.total
-        ? '<ol class="review-list">' + session.questions.map(q => {
+        ? '<ol class="review-list">' + qs.map(q => {
             const o = entryOutcome(q);
             const numCls = o === 'right' ? 'ok' : o === 'wrong' ? 'bad' : '';
             const yours = q.picked != null && q.choices[q.picked]
@@ -1728,7 +1819,159 @@ function renderReview() {
         }).join('') + '</ol>'
         : '<div class="panel empty-note"><p>No questions in this test yet.</p></div>';
 
-    $('reviewContent').innerHTML = '<div class="review-layout">' + side + '<div><div class="panel" style="padding:12px 16px;margin-bottom:12px"><h2 style="margin:0">Questions and answers</h2></div>' + list + '</div></div>';
+    return '<div class="review-layout">' + side + '<div><div class="panel" style="padding:12px 16px;margin-bottom:12px"><h2 style="margin:0">Questions and answers</h2></div>' + list + '</div></div>';
+}
+
+function renderReview() {
+    const rec = session.savedId ? loadSaved().find(r => r.id === session.savedId) : null;
+    const extra = session.questions.length
+        ? '<button class="btn primary block" id="saveResultsBtn" style="margin-top:14px">' + (rec ? 'Save Again' : 'Save Results') + '</button>' +
+          (rec ? '<div class="saved-banner">✓ Saved for ' + esc(rec.name) + ' · ' + esc(fmtWhen(rec.savedAt)) + '</div>' : '')
+        : '';
+    $('reviewContent').innerHTML = reviewHTML(session.questions, extra);
+    const b = $('saveResultsBtn'); if (b) b.onclick = openSaveModal;
+}
+
+// ---------- Saved tests ----------
+const LS_SAVED = 'testerup_saved';
+const LS_NAME = 'testerup_name';
+let savedViewId = null;      // null = list, otherwise a saved test id
+let savedReturn = 'capture'; // screen to go back to
+function loadSaved() { const v = loadJSON(LS_SAVED, []); return Array.isArray(v) ? v : []; }
+function storeSaved(list) {
+    try { localStorage.setItem(LS_SAVED, JSON.stringify(list)); return true; }
+    catch (e) { toast('Device storage is full. Delete some saved tests and try again.', 5000); return false; }
+}
+function fmtWhen(ts) {
+    try { return new Intl.DateTimeFormat('en-CA', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(ts)); }
+    catch (e) { return new Date(ts).toLocaleString(); }
+}
+let saveFileChoice = 'yes';
+let saveTimer = null;
+function openSaveModal() {
+    let name = ''; try { name = localStorage.getItem(LS_NAME) || ''; } catch (e) {}
+    $('saveName').value = name;
+    const tick = () => { $('saveWhen').textContent = fmtWhen(Date.now()); };
+    tick(); clearInterval(saveTimer); saveTimer = setInterval(tick, 15000);
+    buildDropdown($('saveFileDd'), [
+        { value: 'yes', label: 'Also save a file to this device' },
+        { value: 'no', label: 'Keep it in TesterUp only' }
+    ], () => saveFileChoice, v => { saveFileChoice = v; });
+    $('saveModal').hidden = false;
+    setTimeout(() => { if (!name) $('saveName').focus(); }, 50);
+}
+function closeSaveModal() { $('saveModal').hidden = true; clearInterval(saveTimer); }
+$('saveCancel').addEventListener('click', closeSaveModal);
+$('saveConfirm').addEventListener('click', async () => {
+    const name = $('saveName').value.trim();
+    if (!name) { toast('Enter your name'); $('saveName').focus(); return; }
+    try { localStorage.setItem(LS_NAME, name); } catch (e) {}
+    const now = Date.now();
+    const rec = {
+        id: session.savedId || ('T' + now),
+        name, savedAt: now, startedAt: session.startedAt,
+        model: modelLabel(settings),
+        questions: session.questions.map(q => Object.assign({}, q, { thumb: null }))
+    };
+    const list = loadSaved().filter(r => r.id !== rec.id);
+    list.unshift(rec);
+    if (!storeSaved(list)) return;
+    session.savedId = rec.id; saveSession();
+    closeSaveModal();
+    renderReview();
+    toast('Results saved for ' + name);
+    if (saveFileChoice === 'yes') await exportFile(rec);
+});
+
+function safeFileName(str) {
+    return String(str).replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Results';
+}
+function fileStamp(ts) {
+    const d = new Date(ts), z = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + '-' + z(d.getMinutes());
+}
+function recordHTMLFile(rec) {
+    const s = scoreSummary(rec.questions);
+    const rows = rec.questions.map(q => {
+        const o = entryOutcome(q);
+        const correct = (q.correctIndex != null && q.choices[q.correctIndex] ? q.choices[q.correctIndex].label + '. ' : '') + (q.correctAnswer || '');
+        const yours = q.picked != null && q.choices[q.picked] ? q.choices[q.picked].label + '. ' + q.choices[q.picked].text
+            : q.selfMark === 'right' ? 'Marked correct' : q.selfMark === 'wrong' ? 'Marked incorrect' : 'Not recorded';
+        const mark = o === 'right' ? '<span class="ok">✓ Correct</span>' : o === 'wrong' ? '<span class="bad">✗ Incorrect</span>' : '<span class="na">Not scored</span>';
+        return '<section><h3>' + q.n + '. ' + esc(q.question) + '</h3>' +
+            '<p><b>Answer:</b> ' + esc(correct) + '</p><p><b>You:</b> ' + esc(yours) + ' · ' + mark + '</p>' +
+            '<p><b>Type:</b> ' + esc(q.category) + '</p>' +
+            (q.explanation ? '<div class="exp">' + paragraphs(q.explanation) + '</div>' : '') +
+            (q.rule ? '<div class="rule"><b>Rule</b>' + paragraphs(q.rule) + '</div>' : '') + '</section>';
+    }).join('');
+    return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>TesterUp results · ' + esc(rec.name) + '</title><style>' +
+        'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#2d3748;background:#edf2f7;margin:0;padding:24px;line-height:1.5}' +
+        '.wrap{max-width:760px;margin:0 auto}header{background:linear-gradient(145deg,#f8fafc,#cbd5e0);border:2px solid #94a3b8;border-radius:16px;padding:18px 20px;margin-bottom:16px}' +
+        'h1{margin:0 0 6px;font-size:24px}h1 small{font-size:13px;color:#718096;font-weight:600}.meta{margin:2px 0;color:#4a5568}.score{font-size:40px;font-weight:800;margin:8px 0 0}' +
+        'section{background:#fff;border:1px solid #cbd5e0;border-radius:12px;padding:14px 16px;margin:0 0 12px}h3{margin:0 0 8px;font-size:17px}p{margin:4px 0}' +
+        '.ok{color:#276749;font-weight:700}.bad{color:#9b2c2c;font-weight:700}.na{color:#718096}.exp{margin-top:8px}.rule{margin-top:8px;padding:10px;border:1px dashed #94a3b8;border-radius:8px;background:#f7fafc}' +
+        '@media print{body{background:#fff;padding:0}section,header{break-inside:avoid}}</style></head><body><div class="wrap">' +
+        '<header><h1>TesterUp results <small>' + esc(VERSION) + '</small></h1>' +
+        '<p class="meta"><b>Name:</b> ' + esc(rec.name) + '</p>' +
+        '<p class="meta"><b>Date and time:</b> ' + esc(fmtWhen(rec.savedAt)) + '</p>' +
+        '<p class="meta"><b>Questions:</b> ' + s.total + ' · <b>AI model:</b> ' + esc(rec.model || '') + '</p>' +
+        '<p class="score">' + pctText(s) + ' <span style="font-size:16px;font-weight:600;color:#4a5568">' + (s.scored ? s.right + ' of ' + s.scored + ' correct' : 'No answers recorded') + '</span></p></header>' +
+        rows + '</div></body></html>';
+}
+async function exportFile(rec) {
+    const name = 'TesterUp ' + safeFileName(rec.name) + ' ' + fileStamp(rec.savedAt) + '.html';
+    const html = recordHTMLFile(rec);
+    let file = null;
+    try { file = new File([html], name, { type: 'text/html' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'TesterUp results' }); return; }
+        catch (e) { if (e && e.name === 'AbortError') { toast('File not saved. The results are still saved in TesterUp.'); return; } }
+    }
+    // fallback: download link
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    toast('File saved: ' + name, 4000);
+}
+
+function openSaved() {
+    if (screen !== 'saved') savedReturn = screen === 'loading' ? 'capture' : screen;
+    savedViewId = null;
+    show('saved');
+}
+$('savedBtn').addEventListener('click', openSaved);
+function renderSaved() {
+    const list = loadSaved();
+    const el = $('savedContent');
+    if (savedViewId) {
+        const rec = list.find(r => r.id === savedViewId);
+        if (!rec) { savedViewId = null; return renderSaved(); }
+        const extra = '<div class="saved-banner" style="color:var(--text-dim)">' + esc(rec.name) + ' · ' + esc(fmtWhen(rec.savedAt)) + '</div>' +
+            '<div class="saved-actions"><button class="btn" id="svFile">Save File</button><button class="btn" id="svDelete">Delete</button></div>';
+        el.innerHTML = reviewHTML(rec.questions, extra);
+        $('svFile').onclick = () => exportFile(rec);
+        $('svDelete').onclick = () => deleteSaved(rec);
+        return;
+    }
+    el.innerHTML = '<div class="panel" style="margin-bottom:12px"><h2 style="margin:0">Saved tests</h2></div>' +
+        (list.length
+            ? '<ul class="saved-list">' + list.map(r => {
+                const s = scoreSummary(r.questions);
+                return '<li><button class="panel saved-item" data-open="' + esc(r.id) + '" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit">' +
+                    '<div class="sinfo"><div class="sname">' + esc(r.name) + '</div><div class="sdate">' + esc(fmtWhen(r.savedAt)) + '</div>' +
+                    '<div class="smeta">' + s.total + ' question' + (s.total === 1 ? '' : 's') + (s.scored ? ' · ' + s.right + ' of ' + s.scored + ' correct' : '') + '</div></div>' +
+                    '<div class="sscore">' + pctText(s) + '</div></button></li>';
+            }).join('') + '</ul>'
+            : '<div class="panel empty-note"><p>No saved tests yet. At the end of a test, tap <b>End Test</b>, then <b>Save Results</b>.</p></div>');
+    el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { savedViewId = b.dataset.open; show('saved'); });
+}
+async function deleteSaved(rec) {
+    if (!(await confirmBox('Delete this saved test?', rec.name + ' · ' + fmtWhen(rec.savedAt) + '. Files you already saved are not affected.', 'Delete'))) return;
+    storeSaved(loadSaved().filter(r => r.id !== rec.id));
+    if (session.savedId === rec.id) { delete session.savedId; saveSession(); }
+    savedViewId = null; show('saved'); toast('Saved test deleted');
 }
 
 function resultsText() {
@@ -1750,6 +1993,14 @@ function resultsText() {
 function renderActionbar() {
     const bar = $('actionbarInner');
     $('actionbar').hidden = screen === 'quit' || screen === 'loading';
+    if (screen === 'saved') {
+        bar.innerHTML = savedViewId
+            ? '<button class="btn" id="abAll" style="grid-column:span 2">‹ All Saved Tests</button><button class="btn primary" id="abBack">Done</button>'
+            : '<button class="btn primary" id="abBack" style="grid-column:1 / -1">Done</button>';
+        if ($('abAll')) $('abAll').onclick = () => { savedViewId = null; show('saved'); };
+        $('abBack').onclick = () => { savedViewId = null; show(savedReturn === 'saved' ? 'capture' : savedReturn); };
+        return;
+    }
     if (screen === 'review') {
         bar.innerHTML =
             '<button class="btn" id="abResume">Resume</button>' +

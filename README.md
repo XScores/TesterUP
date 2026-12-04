@@ -38,7 +38,8 @@ Each provider keeps its own key, so you can save keys for all three and switch a
 3. Tap the choice you picked on the test to record your score.
 4. **Next** clears the screen for the next question.
 5. **End Test** shows your score, a breakdown by category and every question with its answer. **Share** sends the results to Notes, Mail and so on.
-6. **Quit** clears the test. iOS doesn't let web apps close themselves, so swipe up to leave.
+6. **Save Results** on the End Test screen asks for your name, adds the date and time automatically, and saves the test in TesterUp. You can also save a copy as a file (choose Save to Files in the share sheet). Open past tests with the folder button at the top.
+7. **Quit** clears the test. iOS doesn't let web apps close themselves, so swipe up to leave.
 
 ### Settings
 
@@ -51,4 +52,5 @@ Each provider keeps its own key, so you can save keys for all three and switch a
 
 - Each question costs a small API charge on your Anthropic account (about one image plus a short reply).
 - Your in-progress test survives closing the app; it is cleared by Quit or New Test.
+- After uploading a new version to GitHub, open Settings in TesterUp and tap **Refresh App** to load it.
 - If you update the files on GitHub, change `CACHE` in `sw.js` to the new version (for example `testerup-V2`) so phones pick up the new version.
