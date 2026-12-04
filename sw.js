@@ -1,6 +1,6 @@
 // TesterUp service worker: caches the app shell so it opens instantly.
 // API calls to api.anthropic.com are never cached.
-const CACHE = 'testerup-v1.1.0';
+const CACHE = 'testerup-v1.2.0';
 const SHELL = ['./', './index.html', './manifest.json', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
