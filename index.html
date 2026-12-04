@@ -432,6 +432,60 @@ input.text {
     .camera-controls .right { justify-self: center; align-self: end; }
 }
 
+/* ---------- Crop editor ---------- */
+.cropper {
+    position: fixed; inset: 0; z-index: 410; background: #1a202c;
+    display: flex; flex-direction: column;
+}
+.crop-top {
+    padding: calc(var(--safe-top) + 10px) 16px 8px; text-align: center;
+    color: #f7fafc; font-size: 14px; font-weight: 600; line-height: 1.4;
+}
+.crop-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; margin: 6px 12px; }
+.crop-stage img { position: absolute; user-select: none; -webkit-user-select: none; pointer-events: none; -webkit-touch-callout: none; }
+.crop-box {
+    position: absolute; touch-action: none; cursor: move;
+    border: 2px solid #f7fafc;
+    box-shadow: 0 0 0 9999px rgba(10, 14, 20, 0.62);
+}
+.crop-box::before, .crop-box::after {
+    content: ""; position: absolute; pointer-events: none; border: 0 solid rgba(255,255,255,0.35);
+}
+.crop-box::before { left: 33.33%; right: 33.33%; top: 0; bottom: 0; border-left-width: 1px; border-right-width: 1px; }
+.crop-box::after { top: 33.33%; bottom: 33.33%; left: 0; right: 0; border-top-width: 1px; border-bottom-width: 1px; }
+.crop-h { position: absolute; width: 44px; height: 44px; touch-action: none; z-index: 2; }
+.crop-h::after {
+    content: ""; position: absolute; width: 22px; height: 22px; border-radius: 6px;
+    background: var(--metal); border: 2px solid #f7fafc; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    left: 11px; top: 11px;
+}
+.crop-h.nw { left: -22px; top: -22px; cursor: nwse-resize; }
+.crop-h.ne { right: -22px; top: -22px; cursor: nesw-resize; }
+.crop-h.sw { left: -22px; bottom: -22px; cursor: nesw-resize; }
+.crop-h.se { right: -22px; bottom: -22px; cursor: nwse-resize; }
+.crop-h.n { left: 50%; top: -22px; margin-left: -22px; cursor: ns-resize; }
+.crop-h.s { left: 50%; bottom: -22px; margin-left: -22px; cursor: ns-resize; }
+.crop-h.w { top: 50%; left: -22px; margin-top: -22px; cursor: ew-resize; }
+.crop-h.e { top: 50%; right: -22px; margin-top: -22px; cursor: ew-resize; }
+.crop-h.n::after, .crop-h.s::after { width: 26px; height: 10px; left: 9px; top: 17px; border-radius: 5px; }
+.crop-h.w::after, .crop-h.e::after { width: 10px; height: 26px; left: 17px; top: 9px; border-radius: 5px; }
+.crop-controls .btn { white-space: nowrap; padding: 10px 8px; font-size: 16px; }
+.crop-controls {
+    display: grid; grid-template-columns: 1fr 1.15fr 1.3fr; gap: 8px;
+    padding: 12px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 16px);
+    background: linear-gradient(180deg, #4a5568, #2d3748); border-top: 1px solid #1a202c;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+    .cropper { flex-direction: row; flex-wrap: wrap; }
+    .crop-top { width: 100%; padding-top: calc(var(--safe-top) + 6px); padding-bottom: 2px; }
+    .crop-stage { height: calc(100% - 40px); margin-left: calc(var(--safe-left) + 12px); }
+    .crop-controls {
+        grid-template-columns: none; grid-auto-rows: min-content; align-content: center; width: 170px;
+        height: calc(100% - 40px); border-top: none; border-left: 1px solid #1a202c;
+        padding: 10px calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 10px) 12px;
+    }
+}
+
 /* ---------- Toast ---------- */
 .toast {
     position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 90px); transform: translateX(-50%);
@@ -486,7 +540,7 @@ input.text {
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand">
-                <h1>TesterUp <small class="version" id="versionTag">V2</small></h1>
+                <h1>TesterUp <small class="version" id="versionTag">V3</small></h1>
                 <span>Français canadien</span>
             </div>
             <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
@@ -504,7 +558,7 @@ input.text {
                     <div class="panel hero">
                         <div class="qnum" id="captureQnum">Question 1</div>
                         <h2>Take a picture of the question</h2>
-                        <p>Frame the question and all of its answer choices. For a dropdown, open the list first so every option is visible.</p>
+                        <p>Take the photo, then drag the frame around just the question and its answer choices. For a dropdown, open the list first. Open questions without choices work too.</p>
                     </div>
                     <div class="panel" id="keyWarning" hidden>
                         <h2>Setup needed</h2>
@@ -646,13 +700,31 @@ input.text {
     </div>
 </div>
 
+<!-- CROP EDITOR -->
+<div class="cropper" id="cropOverlay" hidden role="dialog" aria-modal="true" aria-label="Crop photo">
+    <div class="crop-top">Drag the corners or edges to frame just the question and its answers</div>
+    <div class="crop-stage" id="cropStage">
+        <img id="cropImg" alt="Photo to crop">
+        <div class="crop-box" id="cropBox">
+            <div class="crop-h nw" data-h="nw"></div><div class="crop-h n" data-h="n"></div><div class="crop-h ne" data-h="ne"></div>
+            <div class="crop-h w" data-h="w"></div><div class="crop-h e" data-h="e"></div>
+            <div class="crop-h sw" data-h="sw"></div><div class="crop-h s" data-h="s"></div><div class="crop-h se" data-h="se"></div>
+        </div>
+    </div>
+    <div class="crop-controls">
+        <button class="btn" id="cropRetake">Retake</button>
+        <button class="btn" id="cropReset">Full Photo</button>
+        <button class="btn primary" id="cropUse">Use Photo</button>
+    </div>
+</div>
+
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 (function () {
 'use strict';
 
-const VERSION = 'V2';
+const VERSION = 'V3';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
 
@@ -962,20 +1034,140 @@ function drawScaled(img, maxDim, quality) {
     ctx.drawImage(img, 0, 0, cw, ch);
     return c.toDataURL('image/jpeg', quality);
 }
-async function addFiles(fileList) {
+// Every photo (live camera, system camera, Photos) goes through the crop editor.
+const SRC_MAX = 3000;   // working resolution for cropping
+function canvasFrom(source, w, h, maxDim) {
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    return c;
+}
+function finishCrop(img, rect) {
+    // rect in natural pixels of img
+    const c = document.createElement('canvas');
+    const scale = Math.min(1, 1568 / Math.max(rect.w, rect.h));
+    c.width = Math.max(1, Math.round(rect.w * scale)); c.height = Math.max(1, Math.round(rect.h * scale));
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, rect.x, rect.y, rect.w, rect.h, 0, 0, c.width, c.height);
+    const t = canvasFrom(c, c.width, c.height, 360);
+    return { dataUrl: c.toDataURL('image/jpeg', 0.88), thumb: t.toDataURL('image/jpeg', 0.6) };
+}
+async function addFiles(fileList, origin) {
     const files = Array.from(fileList || []).filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
     for (const f of files) {
         if (current.images.length >= 4) { toast('Up to 4 photos per question'); break; }
+        let src;
         try {
             const { img, url } = await fileToImage(f);
-            const full = drawScaled(img, 1568, 0.86);
-            const thumb = drawScaled(img, 360, 0.6);
+            src = canvasFrom(img, img.naturalWidth || img.width, img.naturalHeight || img.height, SRC_MAX).toDataURL('image/jpeg', 0.92);
             URL.revokeObjectURL(url);
-            current.images.push({ dataUrl: full, thumb });
-        } catch (e) { toast(e.message); }
+        } catch (e) { toast(e.message); continue; }
+        const out = await cropImage(src);
+        if (out === 'retake') { renderCapture(); retakeFrom(origin); return; }
+        if (out) current.images.push(out);
     }
     renderCapture();
 }
+function retakeFrom(origin) {
+    if (origin === 'camera') openCamera();
+    else if (origin === 'system') openSystemCamera();
+    else { $('libraryInput').value = ''; $('libraryInput').click(); }
+}
+
+// ---------- Crop editor ----------
+let cropState = null;
+function cropImage(srcDataUrl) {
+    return new Promise(resolve => {
+        const img = $('cropImg');
+        img.onload = () => {
+            $('cropOverlay').hidden = false;
+            cropState = { img, resolve, box: null, fit: null };
+            requestAnimationFrame(() => { layoutCrop(true); });
+        };
+        img.onerror = () => { toast('Could not open that photo.'); resolve(null); };
+        img.src = srcDataUrl;
+    });
+}
+function layoutCrop(resetBox) {
+    if (!cropState) return;
+    const stage = $('cropStage'), img = cropState.img;
+    const sw = stage.clientWidth, sh = stage.clientHeight;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const scale = Math.min(sw / nw, sh / nh);
+    const w = nw * scale, h = nh * scale;
+    const fit = { x: (sw - w) / 2, y: (sh - h) / 2, w, h, scale };
+    Object.assign(img.style, { left: fit.x + 'px', top: fit.y + 'px', width: w + 'px', height: h + 'px' });
+    // keep the box in image-relative fractions so rotation/resizing keeps the selection
+    if (resetBox || !cropState.frac) cropState.frac = { x: 0.04, y: 0.04, w: 0.92, h: 0.92 };
+    cropState.fit = fit;
+    drawCropBox();
+}
+function drawCropBox() {
+    const { fit, frac } = cropState;
+    const b = $('cropBox');
+    b.style.left = (fit.x + frac.x * fit.w) + 'px';
+    b.style.top = (fit.y + frac.y * fit.h) + 'px';
+    b.style.width = (frac.w * fit.w) + 'px';
+    b.style.height = (frac.h * fit.h) + 'px';
+}
+function endCrop(result) {
+    $('cropOverlay').hidden = true;
+    const r = cropState && cropState.resolve;
+    cropState = null;
+    $('cropImg').removeAttribute('src');
+    if (r) r(result);
+}
+(function initCropDrag() {
+    const box = $('cropBox');
+    let drag = null;
+    box.addEventListener('pointerdown', e => {
+        if (!cropState) return;
+        e.preventDefault();
+        const h = e.target.dataset && e.target.dataset.h ? e.target.dataset.h : 'move';
+        drag = { h, id: e.pointerId, sx: e.clientX, sy: e.clientY, start: Object.assign({}, cropState.frac) };
+        try { box.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    box.addEventListener('pointermove', e => {
+        if (!drag || e.pointerId !== drag.id || !cropState) return;
+        e.preventDefault();
+        const { fit } = cropState;
+        const dx = (e.clientX - drag.sx) / fit.w, dy = (e.clientY - drag.sy) / fit.h;
+        const minW = Math.min(0.9, 50 / fit.w), minH = Math.min(0.9, 50 / fit.h);
+        let { x, y, w, h } = drag.start;
+        const H = drag.h;
+        if (H === 'move') {
+            x = Math.min(Math.max(0, x + dx), 1 - w);
+            y = Math.min(Math.max(0, y + dy), 1 - h);
+        } else {
+            let left = x, top = y, right = x + w, bottom = y + h;
+            if (H.includes('w')) left = Math.min(Math.max(0, left + dx), right - minW);
+            if (H.includes('e')) right = Math.max(Math.min(1, right + dx), left + minW);
+            if (H.includes('n')) top = Math.min(Math.max(0, top + dy), bottom - minH);
+            if (H.includes('s')) bottom = Math.max(Math.min(1, bottom + dy), top + minH);
+            x = left; y = top; w = right - left; h = bottom - top;
+        }
+        cropState.frac = { x, y, w, h };
+        drawCropBox();
+    });
+    const end = e => { if (drag && e.pointerId === drag.id) drag = null; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    window.addEventListener('resize', () => { if (cropState) layoutCrop(false); });
+})();
+$('cropReset').addEventListener('click', () => { if (!cropState) return; cropState.frac = { x: 0, y: 0, w: 1, h: 1 }; drawCropBox(); });
+$('cropRetake').addEventListener('click', () => endCrop('retake'));
+$('cropUse').addEventListener('click', () => {
+    if (!cropState) return;
+    const img = cropState.img, f = cropState.frac;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const rect = { x: Math.round(f.x * nw), y: Math.round(f.y * nh), w: Math.max(1, Math.round(f.w * nw)), h: Math.max(1, Math.round(f.h * nh)) };
+    endCrop(finishCrop(img, rect));
+});
+
 // ---------- In-app camera (getUserMedia) ----------
 // iOS home-screen web apps often show a black screen with <input capture>,
 // so TesterUp uses its own live camera and keeps the system camera as a fallback.
@@ -1023,23 +1215,19 @@ async function openCamera() {
         const r = $('camRetry'); if (r) r.onclick = () => { stopCamera(); openCamera(); };
     }
 }
-function capturePhoto() {
+async function capturePhoto() {
     const v = $('cameraVideo');
     const w = v.videoWidth, h = v.videoHeight;
     if (!w || !h) { toast('Camera not ready yet'); return; }
-    const scale = Math.min(1, 1568 / Math.max(w, h));
-    const c = document.createElement('canvas');
-    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
-    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
-    const full = c.toDataURL('image/jpeg', 0.86);
-    const ts = Math.min(1, 360 / Math.max(c.width, c.height));
-    const t = document.createElement('canvas');
-    t.width = Math.round(c.width * ts); t.height = Math.round(c.height * ts);
-    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-    current.images.push({ dataUrl: full, thumb: t.toDataURL('image/jpeg', 0.6) });
+    const src = canvasFrom(v, w, h, SRC_MAX).toDataURL('image/jpeg', 0.92);
     const f = $('cameraFlash'); f.classList.add('on'); setTimeout(() => f.classList.remove('on'), 60);
     if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
-    setTimeout(() => { closeCamera(); renderCapture(); }, 180);
+    await new Promise(r => setTimeout(r, 150));
+    closeCamera();
+    const out = await cropImage(src);
+    if (out === 'retake') { renderCapture(); openCamera(); return; }
+    if (out) current.images.push(out);
+    renderCapture();
 }
 $('cameraBtn').addEventListener('click', openCamera);
 $('shutterBtn').addEventListener('click', capturePhoto);
@@ -1051,9 +1239,11 @@ document.addEventListener('visibilitychange', () => {
     else if (!document.hidden && !$('cameraOverlay').hidden && !camStream) openCamera();
 });
 $('libraryBtn').addEventListener('click', () => { $('libraryInput').value = ''; $('libraryInput').click(); });
-function onPicked(e) { const files = Array.from(e.target.files || []); e.target.value = ''; addFiles(files); }
-$('cameraInput').addEventListener('change', onPicked);
-$('libraryInput').addEventListener('change', onPicked);
+function onPicked(origin) {
+    return e => { const files = Array.from(e.target.files || []); e.target.value = ''; addFiles(files, origin); };
+}
+$('cameraInput').addEventListener('change', onPicked('system'));
+$('libraryInput').addEventListener('change', onPicked('library'));
 
 // ---------- AI API (Anthropic, Gemini, OpenAI) ----------
 async function httpJSON(url, opts, signal) {
@@ -1078,12 +1268,32 @@ function apiError(provider, res, data) {
     if (status === 403) return new Error(name + ': this key is not allowed to use that model.' + (msg ? ' (' + msg + ')' : ''));
     if (status === 404) return new Error(name + ': model not found. Tap Load Models from Provider and pick another.');
     if (status === 429) return new Error(name + ': rate limit or quota reached. Wait a moment and try again.' + (provider === 'gemini' ? ' On the free tier you may need to add billing in AI Studio.' : ''));
-    if (status === 500 || status === 503 || status === 529) return new Error(name + ' is busy. Try again in a moment.');
+    if (status >= 500) {
+        const err = new Error(name + ' is busy or had a server error' + (msg ? ' (' + msg + ')' : '') + '. TesterUp retried automatically. Try again, or pick another model in Settings.');
+        err.status = status; err.retryable = true;
+        return err;
+    }
     return new Error(name + ': ' + (msg || ('HTTP ' + status)));
 }
 
+// Retry server-side hiccups (overloaded / internal errors) up to twice with a short wait
+async function callAI(opts) {
+    const waits = [1500, 4000];
+    for (let attempt = 0; ; attempt++) {
+        try { return await callAIOnce(opts); }
+        catch (e) {
+            if (!e || !e.retryable || attempt >= waits.length || (opts.signal && opts.signal.aborted)) throw e;
+            if (opts.onRetry) opts.onRetry(attempt + 1);
+            await new Promise((res, rej) => {
+                const t = setTimeout(res, waits[attempt]);
+                if (opts.signal) opts.signal.addEventListener('abort', () => { clearTimeout(t); rej(Object.assign(new Error('aborted'), { name: 'AbortError' })); }, { once: true });
+            });
+        }
+    }
+}
+
 // images: array of JPEG data URLs
-async function callAI({ cfg, system, images, text, maxTokens, signal, json }) {
+async function callAIOnce({ cfg, system, images, text, maxTokens, signal, json }) {
     const provider = cfg.provider, key = activeKey(cfg), model = activeModel(cfg);
     const b64 = u => u.split(',')[1];
 
@@ -1189,6 +1399,7 @@ const SYSTEM_PROMPT = [
     'You receive one or more photos that together show ONE test question with its answer choices (radio buttons, checkboxes, an open dropdown list, or a blank to fill).',
     'Read the photo carefully, including accents, cedillas, apostrophes, hyphens and capital letters. Transcribe exactly what you see; never correct the question text itself.',
     'If several questions are visible, answer the one that is most complete and central, and mention this in "note".',
+    'If NO answer choices are visible (an open question, a blank to fill, a sentence to correct, a word to conjugate, a translation), do not ask for choices: use the full context of the question to give the single most accurate answer, return an empty "choices" array and correctIndex null, put the answer in "correctAnswer" and the full corrected sentence in "completedSentence". If more than one answer is acceptable, give the best one and list the acceptable alternatives in "note".',
     'Work out the correct answer step by step internally, checking agreement, tense and mood, spelling, prepositions and meaning, then commit to one answer.',
     '',
     'Respond with ONLY a JSON object, no markdown fences, no text before or after, using this shape:',
@@ -1265,12 +1476,13 @@ async function analyze() {
     const text = (images.length > 1 ? 'These ' + images.length + ' photos show the same question. ' : '') +
         'Read the test question and its choices, then give the correct answer as JSON. ' + langInstruction(settings.lang);
     try {
-        let raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text, maxTokens: 2000, signal: abortCtrl.signal, json: true });
+        const onRetry = n => { $('loadingSub').textContent = PROVIDERS[settings.provider].short + ' is busy. Retrying (' + n + ' of 2)…'; };
+        let raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text, maxTokens: 2000, signal: abortCtrl.signal, json: true, onRetry });
         let parsed;
         try { parsed = parseJSON(raw); }
         catch (e) {
             // one retry asking for strict JSON
-            raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text: text + ' Return valid JSON only.', maxTokens: 2000, signal: abortCtrl.signal, json: true });
+            raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text: text + ' Return valid JSON only.', maxTokens: 2000, signal: abortCtrl.signal, json: true, onRetry });
             parsed = parseJSON(raw);
         }
         const result = normalizeResult(parsed);
@@ -1306,7 +1518,7 @@ async function analyze() {
     } catch (e) {
         if (e.name === 'AbortError') { show('capture'); return; }
         show('capture');
-        toast(e.message || 'Something went wrong.', 4500);
+        toast(e.message || 'Something went wrong.', 7000);
     } finally {
         abortCtrl = null;
     }

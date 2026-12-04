@@ -33,7 +33,7 @@ Each provider keeps its own key, so you can save keys for all three and switch a
 
 ## Using it
 
-1. **Take Photo** of the question and all its choices. For a dropdown, open the list first. Use **Add Another Photo** if the choices don't fit in one shot.
+1. **Take Photo** of the question and all its choices, then drag the frame's corners or edges to select just the question and its answers, and tap **Use Photo**. For a dropdown, open the list first. Use **Add Another Photo** if the choices don't fit in one shot. Questions with no choices (fill in the blank, correct the sentence) work too.
 2. **Get Answer** shows the correct choice, the completed sentence, why it is right, the rule, and why the other choices are wrong.
 3. Tap the choice you picked on the test to record your score.
 4. **Next** clears the screen for the next question.
