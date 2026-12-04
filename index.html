@@ -305,6 +305,24 @@ details.photo-toggle summary { cursor: pointer; font-weight: 700; font-size: 14p
 details.photo-toggle img { margin-top: 10px; }
 .reveal-row { margin-top: 14px; }
 
+/* ---------- Task + per-choice analysis ---------- */
+.task-box {
+    margin: 0 0 12px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(255,255,255,0.6); border-left: 5px solid var(--charcoal);
+    font-size: 15px; line-height: 1.45;
+}
+.task-box strong { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-dim); }
+.task-box.error { border-left-color: #c05621; background: #fffaf0; }
+.analysis { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.analysis li { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; line-height: 1.45; }
+.analysis .v {
+    flex: none; min-width: 74px; text-align: center; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px;
+    padding: 3px 6px; border-radius: 6px; border: 1px solid var(--steel-line); background: var(--metal);
+}
+.analysis .v.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.analysis .v.bad { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
+.analysis li.answer-row { font-weight: 600; }
+
 /* ---------- Review ---------- */
 .score-hero { text-align: center; padding: 22px 16px; }
 .score-big { font-size: 56px; font-weight: 800; line-height: 1; margin: 6px 0; text-shadow: 0 1px 0 rgba(255,255,255,0.8); }
@@ -559,7 +577,7 @@ input.text {
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand">
-                <h1>TesterUp <small class="version" id="versionTag">V5</small></h1>
+                <h1>TesterUp <small class="version" id="versionTag">V6</small></h1>
                 <span>Français canadien</span>
             </div>
             <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
@@ -784,7 +802,7 @@ input.text {
 (function () {
 'use strict';
 
-const VERSION = 'V5';
+const VERSION = 'V6';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
 
@@ -1487,33 +1505,49 @@ const SYSTEM_PROMPT = [
     'Read the photo carefully, including accents, cedillas, apostrophes, hyphens and capital letters. Transcribe exactly what you see; never correct the question text itself.',
     'If several questions are visible, answer the one that is most complete and central, and mention this in "note".',
     'If NO answer choices are visible (an open question, a blank to fill, a sentence to correct, a word to conjugate, a translation), do not ask for choices: use the full context of the question to give the single most accurate answer, return an empty "choices" array and correctIndex null, put the answer in "correctAnswer" and the full corrected sentence in "completedSentence". If more than one answer is acceptable, give the best one and list the acceptable alternatives in "note".',
-    'Work out the correct answer step by step internally, checking agreement, tense and mood, spelling, prepositions and meaning, then commit to one answer.',
     '',
-    'Respond with ONLY a JSON object, no markdown fences, no text before or after, using this shape:',
+    'STEP 1. UNDERSTAND THE TASK BEFORE ANSWERING. Read the instruction and the question stem word by word and decide exactly what is being asked. Tests often try to trick the test taker, so watch for:',
+    '- questions that ask for the CORRECT form (« Choisissez la bonne réponse », « Quelle phrase est correcte? », « Complétez »);',
+    '- questions that ask for the choice that CONTAINS A MISTAKE (« Quelle phrase contient une erreur? », « Trouvez le mot mal orthographié », « Laquelle est incorrecte? », « Repérez la faute »);',
+    '- negations and exceptions such as « ne… pas », « SAUF », « INCORRECTE », « n’est pas », « tous… sauf », often in capitals, bold or underlined;',
+    '- a part of the sentence that is underlined, bolded or numbered: judge only that part unless told otherwise;',
+    '- "none of the above" style options: « Aucun des choix offerts », « Aucune de ces réponses », « Aucune erreur », « Toutes ces réponses ». Treat them as real options.',
+    'Write what the question is asking in "task", in plain words (for example "Find the sentence that contains an error"), and copy the instruction as printed into "instruction".',
+    '',
+    'STEP 2. TEST EVERY CHOICE AGAINST THAT TASK. For each choice, decide independently whether it is correct French or contains an error, checking agreement, tense and mood, spelling and accents, homophones, prepositions, punctuation, register and meaning. Record each verdict in "analysis", in the same order as "choices", BEFORE choosing the answer.',
+    'Then pick the choice that satisfies the task: when the task asks for an error, the answer is the choice that contains the error, not a correct one.',
+    'Choose a "none of the above" option (« Aucun des choix offerts », « Aucune erreur »...) only when your analysis shows that no other choice satisfies the task, and in that case explain why each of the others fails. Never choose it just because you are unsure.',
+    'If no printed choice satisfies the task and there is no "none of the above" option, pick the closest choice, set confidence to "low", and explain the problem in "note".',
+    'If more than one choice seems to satisfy the task, re-read the instruction and the choices, then pick the best one and mention the ambiguity in "note".',
+    '',
+    'Respond with ONLY a JSON object, no markdown fences, no text before or after, using this shape and this key order:',
     '{',
     '  "readable": true,',
+    '  "instruction": "the instruction exactly as printed, or empty string",',
     '  "question": "the full question text as printed, with the blank shown as ___",',
+    '  "task": "what the question is really asking, in plain words",',
+    '  "taskType": "find_correct | find_error | fill_blank | correct_sentence | other",',
     '  "questionType": "multiple_choice | dropdown | fill_in | true_false | other",',
     '  "choices": [ { "label": "A", "text": "choice text exactly as printed" } ],',
+    '  "analysis": [ { "label": "A", "verdict": "correct | error | not applicable", "reason": "one short sentence" } ],',
     '  "correctIndex": 0,',
-    '  "correctAnswer": "the correct choice text, or the word or phrase if there are no choices",',
-    '  "completedSentence": "the full sentence with the correct answer filled in, or empty string",',
+    '  "correctAnswer": "the choice text that answers the task, or the word or phrase if there are no choices",',
+    '  "completedSentence": "the full correct sentence (for an error question, the corrected version of the faulty sentence), or empty string",',
     '  "category": "Grammar | Spelling | Conjugation | Vocabulary | Punctuation | Syntax | Other",',
-    '  "explanation": "2 to 5 short sentences explaining why this answer is correct",',
+    '  "explanation": "2 to 5 short sentences explaining why this answer is the one the question is looking for",',
     '  "rule": "the general rule in one or two sentences, with a short extra example",',
-    '  "whyNotOthers": [ { "choice": "choice text", "reason": "one sentence on why it is wrong" } ],',
     '  "confidence": "high | medium | low",',
-    '  "note": "anything the learner should know (ambiguity, partially visible text, Canadian vs France usage), or empty string"',
+    '  "note": "anything the learner should know (trick in the wording, ambiguity, partially visible text, Canadian vs France usage), or empty string"',
     '}',
     'Use the labels printed on the test (A, B, 1, 2...). If none are printed, label choices A, B, C... in order.',
-    'correctIndex is the zero-based position in "choices", or null when there are no choices.',
+    'correctIndex is the zero-based position in "choices" of the choice that answers the task, or null when there are no choices.',
     'If the image is unreadable or does not contain a French language question, return {"readable": false, "note": "what the learner should do, for example retake the photo closer"}.'
 ].join('\n');
 
 function langInstruction(lang) {
-    if (lang === 'fr') return 'Write "explanation", "rule", "whyNotOthers" reasons and "note" in French (Canadian French).';
-    if (lang === 'both') return 'Write "explanation" and "rule" in French first, then the same content in English after a blank line. Write "whyNotOthers" reasons and "note" in English.';
-    return 'Write "explanation", "rule", "whyNotOthers" reasons and "note" in clear English, keeping all French words, examples and forms in French.';
+    if (lang === 'fr') return 'Write "task", "analysis" reasons, "explanation", "rule" and "note" in French (Canadian French).';
+    if (lang === 'both') return 'Write "explanation" and "rule" in French first, then the same content in English after a blank line. Write "task", "analysis" reasons and "note" in English.';
+    return 'Write "task", "analysis" reasons, "explanation", "rule" and "note" in clear English, keeping all French words, examples and forms in French.';
 }
 
 function parseJSON(text) {
@@ -1540,6 +1574,12 @@ function normalizeResult(r) {
         explanation: String(r.explanation || '').trim(),
         rule: String(r.rule || '').trim(),
         whyNotOthers: Array.isArray(r.whyNotOthers) ? r.whyNotOthers.filter(w => w && w.reason) : [],
+        instruction: String(r.instruction || '').trim(),
+        task: String(r.task || '').trim(),
+        taskType: String(r.taskType || '').trim(),
+        analysis: Array.isArray(r.analysis) ? r.analysis.filter(a => a && (a.reason || a.verdict)).map(a => ({
+            label: String(a.label || ''), verdict: String(a.verdict || '').toLowerCase(), reason: String(a.reason || '')
+        })) : [],
         confidence: String(r.confidence || 'high').toLowerCase(),
         note: String(r.note || '').trim()
     };
@@ -1564,12 +1604,12 @@ async function analyze() {
         'Read the test question and its choices, then give the correct answer as JSON. ' + langInstruction(settings.lang);
     try {
         const onRetry = n => { $('loadingSub').textContent = PROVIDERS[settings.provider].short + ' is busy. Retrying (' + n + ' of 2)…'; };
-        let raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text, maxTokens: 2000, signal: abortCtrl.signal, json: true, onRetry });
+        let raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text, maxTokens: 4000, signal: abortCtrl.signal, json: true, onRetry });
         let parsed;
         try { parsed = parseJSON(raw); }
         catch (e) {
             // one retry asking for strict JSON
-            raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text: text + ' Return valid JSON only.', maxTokens: 2000, signal: abortCtrl.signal, json: true, onRetry });
+            raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text: text + ' Return valid JSON only.', maxTokens: 4000, signal: abortCtrl.signal, json: true, onRetry });
             parsed = parseJSON(raw);
         }
         const result = normalizeResult(parsed);
@@ -1592,6 +1632,10 @@ async function analyze() {
             explanation: result.explanation,
             rule: result.rule,
             whyNotOthers: result.whyNotOthers,
+            instruction: result.instruction,
+            task: result.task,
+            taskType: result.taskType,
+            analysis: result.analysis,
             confidence: result.confidence,
             note: result.note,
             picked: null,        // index of choice the user picked
@@ -1671,6 +1715,33 @@ function renderCapture() {
     updateKeyWarning();
 }
 
+function isErrorTask(q) { return q.taskType === 'find_error'; }
+function taskBox(q) {
+    if (!q.task) return '';
+    return '<div class="task-box' + (isErrorTask(q) ? ' error' : '') + '"><strong>' + (isErrorTask(q) ? 'Watch out: the question asks' : 'The question asks') + '</strong>' + esc(q.task) + '</div>';
+}
+function verdictBadge(v) {
+    if (/^error/.test(v)) return '<span class="v bad">Error</span>';
+    if (/^correct/.test(v)) return '<span class="v ok">Correct</span>';
+    return '<span class="v">N/A</span>';
+}
+function analysisHTML(q) {
+    if (q.analysis && q.analysis.length) {
+        return '<h2 style="margin-top:14px">Each choice</h2><ul class="analysis">' + q.analysis.map((a, i) => {
+            const isAns = q.correctIndex != null && q.choices[q.correctIndex] && (a.label === q.choices[q.correctIndex].label || (!a.label && i === q.correctIndex));
+            const ch = q.choices.find(c => c.label === a.label) || q.choices[i];
+            return '<li class="' + (isAns ? 'answer-row' : '') + '">' + verdictBadge(a.verdict) +
+                '<span><strong>' + esc(a.label || (ch ? ch.label : '')) + (ch ? '. ' + esc(ch.text) : '') + '</strong>' +
+                (isAns ? ' (answer)' : '') + (a.reason ? '<br><span style="font-weight:400">' + esc(a.reason) + '</span>' : '') + '</span></li>';
+        }).join('') + '</ul>';
+    }
+    if (q.whyNotOthers && q.whyNotOthers.length) {
+        return '<h2 style="margin-top:14px">Why not the others</h2><ul class="whynot">' +
+            q.whyNotOthers.map(w => '<li><strong>' + esc(w.choice || '') + '</strong>' + (w.choice ? ': ' : '') + esc(w.reason) + '</li>').join('') + '</ul>';
+    }
+    return '';
+}
+
 function renderResult() {
     const q = session.questions[current.entryIndex];
     const r = current.result;
@@ -1684,7 +1755,7 @@ function renderResult() {
         choicesHtml = '<ul class="choices">' + q.choices.map((c, i) => {
             let cls = 'choice';
             let mark = '';
-            if (revealed && i === q.correctIndex) { cls += ' correct'; mark = '✓ Correct'; }
+            if (revealed && i === q.correctIndex) { cls += ' correct'; mark = isErrorTask(q) ? '✓ Answer' : '✓ Correct'; }
             if (q.picked === i) {
                 cls += ' picked';
                 if (revealed && i !== q.correctIndex) { cls += ' wrong'; mark = 'Your choice'; }
@@ -1709,7 +1780,8 @@ function renderResult() {
         '</div>';
 
     const questionPanel =
-        '<div class="panel">' + tags +
+        '<div class="panel">' + tags + taskBox(q) +
+        (q.instruction && q.question.indexOf(q.instruction) === -1 ? '<p class="muted" style="margin:0 0 6px;font-size:15px;font-weight:600">' + esc(q.instruction) + '</p>' : '') +
         '<p class="question-text">' + esc(q.question || '(Question text not detected)') + '</p>' +
         choicesHtml + pickHint +
         (!revealed ? '<div class="reveal-row"><button class="btn block" id="revealBtn">Show Answer</button></div>' : '') +
@@ -1731,17 +1803,14 @@ function renderResult() {
               '<button class="btn' + (q.selfMark === 'wrong' ? ' on' : '') + '" data-self="wrong">✗ I missed it</button></div>'
             : '';
         answerPanel =
-            '<div class="panel answer-box"><h2>Correct answer</h2>' +
+            '<div class="panel answer-box"><h2>' + (isErrorTask(q) ? 'Answer: the choice with the error' : 'Correct answer') + '</h2>' +
             '<p class="answer">' + (hasChoices ? esc(q.choices[q.correctIndex].label) + '. ' : '') + esc(q.correctAnswer) + '</p>' +
-            (q.completedSentence ? '<p style="margin:8px 0 0;line-height:1.5;font-style:italic">' + esc(q.completedSentence) + '</p>' : '') +
+            (q.completedSentence ? '<p style="margin:8px 0 0;line-height:1.5;font-style:italic">' + (isErrorTask(q) ? 'Corrected: ' : '') + esc(q.completedSentence) + '</p>' : '') +
             verdict + selfMark + '</div>';
         explainPanel =
             '<div class="panel explain"><h2>Why</h2>' + paragraphs(q.explanation) +
             (q.rule ? '<div class="rule"><strong>Rule</strong>' + paragraphs(q.rule) + '</div>' : '') +
-            (q.whyNotOthers && q.whyNotOthers.length
-                ? '<h2 style="margin-top:14px">Why not the others</h2><ul class="whynot">' +
-                  q.whyNotOthers.map(w => '<li><strong>' + esc(w.choice || '') + '</strong>' + (w.choice ? ': ' : '') + esc(w.reason) + '</li>').join('') + '</ul>'
-                : '') +
+            analysisHTML(q) +
             (q.note ? '<div class="rule"><strong>Note</strong>' + paragraphs(q.note) + '</div>' : '') +
             '</div>';
     }
@@ -1811,7 +1880,8 @@ function reviewHTML(qs, sideExtra) {
             const correct = (q.correctIndex != null && q.choices[q.correctIndex] ? q.choices[q.correctIndex].label + '. ' : '') + (q.correctAnswer || '');
             return '<li class="panel review-item"><div class="rhead"><span class="rnum ' + numCls + '">' + q.n + '</span>' +
                 '<div class="rq">' + esc(q.question) + '</div></div>' +
-                '<dl><dt>Answer</dt><dd><strong>' + esc(correct) + '</strong></dd>' +
+                '<dl>' + (q.task ? '<dt>Asks</dt><dd>' + esc(q.task) + '</dd>' : '') +
+                '<dt>Answer</dt><dd><strong>' + esc(correct) + '</strong></dd>' +
                 '<dt>You</dt><dd>' + yours + '</dd>' +
                 '<dt>Type</dt><dd>' + esc(q.category) + '</dd></dl>' +
                 '<details><summary>Explanation</summary><div class="rexp">' + paragraphs(q.explanation) +
@@ -1899,6 +1969,7 @@ function recordHTMLFile(rec) {
             : q.selfMark === 'right' ? 'Marked correct' : q.selfMark === 'wrong' ? 'Marked incorrect' : 'Not recorded';
         const mark = o === 'right' ? '<span class="ok">✓ Correct</span>' : o === 'wrong' ? '<span class="bad">✗ Incorrect</span>' : '<span class="na">Not scored</span>';
         return '<section><h3>' + q.n + '. ' + esc(q.question) + '</h3>' +
+            (q.task ? '<p><b>Asks:</b> ' + esc(q.task) + '</p>' : '') +
             '<p><b>Answer:</b> ' + esc(correct) + '</p><p><b>You:</b> ' + esc(yours) + ' · ' + mark + '</p>' +
             '<p><b>Type:</b> ' + esc(q.category) + '</p>' +
             (q.explanation ? '<div class="exp">' + paragraphs(q.explanation) + '</div>' : '') +

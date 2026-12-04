@@ -34,7 +34,7 @@ Each provider keeps its own key, so you can save keys for all three and switch a
 ## Using it
 
 1. **Take Photo** of the question and all its choices, then drag the frame's corners or edges to select just the question and its answers, and tap **Use Photo**. For a dropdown, open the list first. Use **Add Another Photo** if the choices don't fit in one shot. Questions with no choices (fill in the blank, correct the sentence) work too.
-2. **Get Answer** shows the correct choice, the completed sentence, why it is right, the rule, and why the other choices are wrong.
+2. **Get Answer** first works out what the question is really asking (the correct answer, the choice with a mistake, or « Aucun des choix offerts »), checks every choice against that, then shows the answer, the completed sentence, why it is right, the rule, and why the other choices are wrong.
 3. Tap the choice you picked on the test to record your score.
 4. **Next** clears the screen for the next question.
 5. **End Test** shows your score, a breakdown by category and every question with its answer. **Share** sends the results to Notes, Mail and so on.
