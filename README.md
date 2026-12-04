@@ -17,12 +17,19 @@ Photograph a Canadian French grammar, spelling, conjugation or vocabulary test q
 
 ## First launch
 
-TesterUp uses Claude to read the photo and work out the answer, so it needs an Anthropic API key:
+TesterUp uses an AI model to read the photo and work out the answer. It works with any one of three providers, and you need an API key from the one you pick:
 
-1. Get a key at https://console.anthropic.com (API Keys).
-2. Open TesterUp, tap the gear, paste the key, tap **Test Connection**, then **Save**.
+| Provider | Where to get a key | Billing |
+|---|---|---|
+| Anthropic (Claude) | platform.claude.com → Settings → API keys | Pay-as-you-go, separate from a Claude Pro plan |
+| Google (Gemini) | aistudio.google.com → Get API key | Free tier with limits; Google may use free-tier content to improve its products |
+| OpenAI (ChatGPT) | platform.openai.com → API keys | Pay-as-you-go, separate from a ChatGPT subscription |
 
-The key is stored only on your device (browser local storage). It is never part of the files on GitHub.
+1. Open TesterUp and tap the gear.
+2. Choose the **AI provider**, paste its key, and pick a model.
+3. Tap **Test Connection**, then **Save**.
+
+Each provider keeps its own key, so you can save keys for all three and switch at any time. Keys are stored only on your device (browser local storage). They are never part of the files on GitHub.
 
 ## Using it
 
@@ -35,7 +42,8 @@ The key is stored only on your device (browser local storage). It is never part 
 
 ### Settings
 
-- **AI model:** Opus 5.5 (default, most accurate), Sonnet 5.5 (faster) or Haiku 5.5 (fastest).
+- **AI provider:** Anthropic (Claude), Google (Gemini) or OpenAI (ChatGPT).
+- **AI model:** a short list of suggested models for each provider. Defaults are Claude Opus 5.5, Gemini 3.8 Flash and GPT-6.2 Sol. Tap **Load Models from Provider** to fetch the current model list for your key, which helps when providers release new models.
 - **Explanation language:** English, Français, or bilingual.
 - **Answer mode:** *Let me answer first* hides the answer until you tap your choice.
 

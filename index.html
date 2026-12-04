@@ -450,7 +450,7 @@ input.text {
                     </div>
                     <div class="panel" id="keyWarning" hidden>
                         <h2>Setup needed</h2>
-                        <p style="margin:0 0 12px;line-height:1.5">TesterUp needs your Anthropic API key to read questions. It stays on this device only.</p>
+                        <p style="margin:0 0 12px;line-height:1.5">TesterUp needs an API key from Anthropic (Claude), Google (Gemini) or OpenAI to read questions. It stays on this device only.</p>
                         <button class="btn block" id="openSettingsFromWarning">Open Settings</button>
                     </div>
                 </div>
@@ -518,18 +518,24 @@ input.text {
         <p class="muted" style="margin:0;font-size:14px">Saved on this device only.</p>
 
         <div class="field">
-            <label for="apiKeyInput">Anthropic API key</label>
+            <label>AI provider</label>
+            <div class="custom-dropdown" data-setting="provider"></div>
+        </div>
+
+        <div class="field">
+            <label for="apiKeyInput" id="apiKeyLabel">API key</label>
             <div class="input-wrap">
-                <input class="text" type="password" id="apiKeyInput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-...">
+                <input class="text" type="password" id="apiKeyInput" autocomplete="off" autocapitalize="off" spellcheck="false">
                 <button class="btn" id="toggleKeyBtn" style="min-width:76px">Show</button>
             </div>
-            <div class="hint">Create one at console.anthropic.com → API Keys. Usage is billed to your Anthropic account.</div>
+            <div class="hint" id="apiKeyHint"></div>
         </div>
 
         <div class="field">
             <label>AI model</label>
             <div class="custom-dropdown" data-setting="model"></div>
-            <div class="hint">Opus is the most accurate for tricky grammar. Sonnet answers faster.</div>
+            <div class="hint" id="modelHint"></div>
+            <button class="btn block" id="refreshModelsBtn" style="margin-top:10px">Load Models from Provider</button>
         </div>
 
         <div class="field">
@@ -573,17 +579,58 @@ input.text {
 (function () {
 'use strict';
 
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
-const API_URL = 'https://api.anthropic.com/v1/messages';
+
+// ---------- AI providers ----------
+const PROVIDERS = {
+    anthropic: {
+        name: 'Anthropic (Claude)',
+        short: 'Claude',
+        keyLabel: 'Anthropic API key',
+        placeholder: 'sk-ant-...',
+        keyHint: 'Create one at platform.claude.com → Settings → API keys. Billed to your Anthropic Console account, separately from a Claude Pro plan.',
+        modelHint: 'Opus is the most accurate for tricky grammar. Sonnet answers faster.',
+        defaultModel: 'claude-opus-5-5',
+        models: [
+            { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 (recommended)' },
+            { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster)' },
+            { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest)' }
+        ]
+    },
+    gemini: {
+        name: 'Google (Gemini)',
+        short: 'Gemini',
+        keyLabel: 'Gemini API key',
+        placeholder: 'AIza...',
+        keyHint: 'Create one at aistudio.google.com → Get API key. The free tier has usage limits, and Google may use free-tier content to improve its products.',
+        modelHint: 'Gemini 4 Argon is the most capable. Gemini 3.8 Flash is fast and a good everyday choice. Some models may need a paid tier.',
+        defaultModel: 'gemini-3.8-flash',
+        models: [
+            { value: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash (recommended)' },
+            { value: 'gemini-4-argon', label: 'Gemini 4 Argon (most capable)' },
+            { value: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (fastest)' }
+        ]
+    },
+    openai: {
+        name: 'OpenAI (ChatGPT)',
+        short: 'OpenAI',
+        keyLabel: 'OpenAI API key',
+        placeholder: 'sk-...',
+        keyHint: 'Create one at platform.openai.com → API keys. Billed to your OpenAI API account, separately from a ChatGPT subscription.',
+        modelHint: 'GPT-6.2 Astra is the most capable. GPT-6.2 Sol balances accuracy and cost.',
+        defaultModel: 'gpt-6.2-sol',
+        models: [
+            { value: 'gpt-6.2-sol', label: 'GPT-6.2 Sol (recommended)' },
+            { value: 'gpt-6.2-astra', label: 'GPT-6.2 Astra (most capable)' },
+            { value: 'gpt-6-luna', label: 'GPT-6 Luna (fastest)' }
+        ]
+    }
+};
 
 const OPTIONS = {
-    model: [
-        { value: 'claude-opus-5-5', label: 'Claude Opus 5.5 (recommended)' },
-        { value: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (faster)' },
-        { value: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (fastest)' }
-    ],
+    provider: Object.keys(PROVIDERS).map(k => ({ value: k, label: PROVIDERS[k].name })),
     lang: [
         { value: 'en', label: 'English' },
         { value: 'fr', label: 'Français' },
@@ -595,11 +642,48 @@ const OPTIONS = {
     ]
 };
 
-const DEFAULT_SETTINGS = { apiKey: '', model: 'claude-opus-5-5', lang: 'en', mode: 'show' };
+function defaultSettings() {
+    return {
+        provider: 'anthropic',
+        keys: { anthropic: '', gemini: '', openai: '' },
+        models: { anthropic: PROVIDERS.anthropic.defaultModel, gemini: PROVIDERS.gemini.defaultModel, openai: PROVIDERS.openai.defaultModel },
+        fetchedModels: { anthropic: [], gemini: [], openai: [] },
+        lang: 'en',
+        mode: 'show'
+    };
+}
+function migrateSettings(s) {
+    const d = defaultSettings();
+    if (!s || typeof s !== 'object') return d;
+    const out = Object.assign(d, { lang: s.lang || d.lang, mode: s.mode || d.mode, provider: PROVIDERS[s.provider] ? s.provider : d.provider });
+    out.keys = Object.assign(d.keys, s.keys || {});
+    out.models = Object.assign(d.models, s.models || {});
+    out.fetchedModels = Object.assign(d.fetchedModels, s.fetchedModels || {});
+    // v1.0 stored a single Anthropic key and model
+    if (s.apiKey && !out.keys.anthropic) out.keys.anthropic = s.apiKey;
+    if (s.model && /^claude/.test(s.model) && !(s.models && s.models.anthropic)) out.models.anthropic = s.model;
+    return out;
+}
+function cloneSettings(s) { return JSON.parse(JSON.stringify(s)); }
+function activeKey(s) { s = s || settings; return (s.keys[s.provider] || '').trim(); }
+function activeModel(s) { s = s || settings; return s.models[s.provider] || PROVIDERS[s.provider].defaultModel; }
+function modelOptions(s, provider) {
+    const p = PROVIDERS[provider];
+    const list = p.models.slice();
+    const seen = new Set(list.map(m => m.value));
+    (s.fetchedModels[provider] || []).forEach(id => { if (!seen.has(id)) { seen.add(id); list.push({ value: id, label: id }); } });
+    const cur = s.models[provider];
+    if (cur && !seen.has(cur)) list.push({ value: cur, label: cur });
+    return list;
+}
+function modelLabel(s) {
+    const id = activeModel(s);
+    const m = PROVIDERS[s.provider].models.find(x => x.value === id);
+    return m ? m.label.replace(/\s*\(.*\)$/, '') : id;
+}
 
 // ---------- State ----------
-let settings = loadJSON(LS_SETTINGS, DEFAULT_SETTINGS);
-settings = Object.assign({}, DEFAULT_SETTINGS, settings);
+let settings = migrateSettings(loadJSON(LS_SETTINGS, null));
 let session = loadJSON(LS_SESSION, null) || newSession();
 let current = freshCurrent();
 let screen = 'capture';
@@ -663,8 +747,7 @@ function confirmBox(title, text, yesLabel) {
 }
 
 // ---------- Custom dropdowns (ScoreKeeper style) ----------
-function buildDropdown(el, key, getVal, setVal) {
-    const opts = OPTIONS[key];
+function buildDropdown(el, opts, getVal, setVal) {
     el.innerHTML = '';
     const btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'dd-selected';
@@ -706,21 +789,39 @@ document.addEventListener('click', () => {
 });
 
 // ---------- Settings ----------
-function openSettings() {
-    draftSettings = Object.assign({}, settings);
-    $('apiKeyInput').value = draftSettings.apiKey || '';
+function settingsDropdown(name) { return document.querySelector('#settingsModal .custom-dropdown[data-setting="' + name + '"]'); }
+function renderProviderFields() {
+    const p = PROVIDERS[draftSettings.provider];
+    $('apiKeyLabel').textContent = p.keyLabel;
+    $('apiKeyInput').placeholder = p.placeholder;
+    $('apiKeyInput').value = draftSettings.keys[draftSettings.provider] || '';
     $('apiKeyInput').type = 'password'; $('toggleKeyBtn').textContent = 'Show';
+    $('apiKeyHint').textContent = p.keyHint;
+    $('modelHint').textContent = p.modelHint;
     $('testResult').textContent = '';
-    document.querySelectorAll('#settingsModal .custom-dropdown').forEach(el => {
-        const key = el.dataset.setting;
-        buildDropdown(el, key, () => draftSettings[key], v => { draftSettings[key] = v; });
-    });
+    renderModelDropdown();
+}
+function renderModelDropdown() {
+    const prov = draftSettings.provider;
+    buildDropdown(settingsDropdown('model'), modelOptions(draftSettings, prov),
+        () => draftSettings.models[prov], v => { draftSettings.models[prov] = v; $('testResult').textContent = ''; });
+}
+function openSettings() {
+    draftSettings = cloneSettings(settings);
+    buildDropdown(settingsDropdown('provider'), OPTIONS.provider,
+        () => draftSettings.provider, v => { draftSettings.provider = v; renderProviderFields(); });
+    ['lang', 'mode'].forEach(k => buildDropdown(settingsDropdown(k), OPTIONS[k], () => draftSettings[k], v => { draftSettings[k] = v; }));
+    renderProviderFields();
     $('settingsModal').hidden = false;
 }
 function closeSettings() { $('settingsModal').hidden = true; }
 $('settingsBtn').addEventListener('click', openSettings);
 $('openSettingsFromWarning').addEventListener('click', openSettings);
 $('settingsCancel').addEventListener('click', closeSettings);
+$('apiKeyInput').addEventListener('input', () => {
+    draftSettings.keys[draftSettings.provider] = $('apiKeyInput').value.trim();
+    $('testResult').textContent = '';
+});
 $('toggleKeyBtn').addEventListener('click', () => {
     const i = $('apiKeyInput');
     const show = i.type === 'password';
@@ -728,31 +829,44 @@ $('toggleKeyBtn').addEventListener('click', () => {
     $('toggleKeyBtn').textContent = show ? 'Hide' : 'Show';
 });
 $('settingsSave').addEventListener('click', () => {
-    draftSettings.apiKey = $('apiKeyInput').value.trim();
+    draftSettings.keys[draftSettings.provider] = $('apiKeyInput').value.trim();
     const modeChanged = draftSettings.mode !== settings.mode;
     settings = draftSettings;
     saveJSON(LS_SETTINGS, settings);
     closeSettings();
-    toast('Settings saved');
+    toast('Settings saved · ' + modelLabel(settings));
     updateKeyWarning();
     if (modeChanged && screen === 'result') renderResult();
 });
 $('testKeyBtn').addEventListener('click', async () => {
-    const key = $('apiKeyInput').value.trim();
+    draftSettings.keys[draftSettings.provider] = $('apiKeyInput').value.trim();
     const out = $('testResult');
-    if (!key) { out.textContent = 'Enter a key first.'; out.style.color = 'var(--bad)'; return; }
+    if (!activeKey(draftSettings)) { out.textContent = 'Enter a key first.'; out.style.color = 'var(--bad)'; return; }
     out.textContent = 'Testing…'; out.style.color = 'var(--text-dim)';
     try {
-        await callClaude({ apiKey: key, model: draftSettings.model, maxTokens: 16,
-            system: 'Reply with the single word OK.',
-            content: [{ type: 'text', text: 'Ping' }] });
-        out.textContent = '✓ Connected. The key works with this model.'; out.style.color = 'var(--ok)';
+        await callAI({ cfg: draftSettings, maxTokens: 200, json: false,
+            system: 'Reply with the single word OK.', images: [], text: 'Ping' });
+        out.textContent = '✓ Connected. The key works with ' + modelLabel(draftSettings) + '.'; out.style.color = 'var(--ok)';
+    } catch (e) {
+        out.textContent = '✗ ' + e.message; out.style.color = 'var(--bad)';
+    }
+});
+$('refreshModelsBtn').addEventListener('click', async () => {
+    draftSettings.keys[draftSettings.provider] = $('apiKeyInput').value.trim();
+    const out = $('testResult');
+    if (!activeKey(draftSettings)) { out.textContent = 'Enter a key first, then load models.'; out.style.color = 'var(--bad)'; return; }
+    out.textContent = 'Loading models…'; out.style.color = 'var(--text-dim)';
+    try {
+        const ids = await listModels(draftSettings.provider, activeKey(draftSettings));
+        draftSettings.fetchedModels[draftSettings.provider] = ids;
+        renderModelDropdown();
+        out.textContent = '✓ ' + ids.length + ' models available. Open the AI model list to choose.'; out.style.color = 'var(--ok)';
     } catch (e) {
         out.textContent = '✗ ' + e.message; out.style.color = 'var(--bad)';
     }
 });
 
-function updateKeyWarning() { $('keyWarning').hidden = !!settings.apiKey; }
+function updateKeyWarning() { $('keyWarning').hidden = !!activeKey(); }
 
 // ---------- Image handling ----------
 function fileToImage(file) {
@@ -795,41 +909,129 @@ function onPicked(e) { const files = Array.from(e.target.files || []); e.target.
 $('cameraInput').addEventListener('change', onPicked);
 $('libraryInput').addEventListener('change', onPicked);
 
-// ---------- Claude API ----------
-async function callClaude({ apiKey, model, system, content, maxTokens, signal }) {
+// ---------- AI API (Anthropic, Gemini, OpenAI) ----------
+async function httpJSON(url, opts, signal) {
     let res;
     try {
-        res = await fetch(API_URL, {
-            method: 'POST',
-            signal,
-            headers: {
-                'content-type': 'application/json',
-                'x-api-key': apiKey,
-                'anthropic-version': '2023-06-01',
-                'anthropic-dangerous-direct-browser-access': 'true'
-            },
-            body: JSON.stringify({
-                model, max_tokens: maxTokens || 2000, system,
-                messages: [{ role: 'user', content }]
-            })
-        });
+        res = await fetch(url, Object.assign({ signal }, opts));
     } catch (e) {
         if (e.name === 'AbortError') throw e;
         throw new Error(navigator.onLine === false ? 'You appear to be offline.' : 'Could not reach the AI service. Check your connection.');
     }
     let data = null;
     try { data = await res.json(); } catch (e) {}
-    if (!res.ok) {
-        const msg = data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status);
-        if (res.status === 401) throw new Error('API key was rejected. Check it in Settings.');
-        if (res.status === 403) throw new Error('This key is not allowed to use that model.');
-        if (res.status === 404) throw new Error('Model not found. Pick another model in Settings.');
-        if (res.status === 429) throw new Error('Rate limit reached. Wait a moment and try again.');
-        if (res.status === 529 || res.status === 503) throw new Error('The AI service is busy. Try again in a moment.');
-        throw new Error(msg);
+    return { res, data };
+}
+function apiError(provider, res, data) {
+    const raw = data && data.error ? (data.error.message || (typeof data.error === 'string' ? data.error : '')) : '';
+    const status = res.status;
+    const name = PROVIDERS[provider].short;
+    const msg = String(raw || '');
+    if (status === 401 || /API[_ ]?KEY[_ ]?INVALID|invalid api key|incorrect api key|api key not valid/i.test(msg)) return new Error(name + ' rejected the API key. Check it in Settings.');
+    if (status === 402 || /credit balance|billing|insufficient_quota|exceeded your current quota/i.test(msg)) return new Error(name + ' says the account has no credit or billing set up.');
+    if (status === 403) return new Error(name + ': this key is not allowed to use that model.' + (msg ? ' (' + msg + ')' : ''));
+    if (status === 404) return new Error(name + ': model not found. Tap Load Models from Provider and pick another.');
+    if (status === 429) return new Error(name + ': rate limit or quota reached. Wait a moment and try again.' + (provider === 'gemini' ? ' On the free tier you may need to add billing in AI Studio.' : ''));
+    if (status === 500 || status === 503 || status === 529) return new Error(name + ' is busy. Try again in a moment.');
+    return new Error(name + ': ' + (msg || ('HTTP ' + status)));
+}
+
+// images: array of JPEG data URLs
+async function callAI({ cfg, system, images, text, maxTokens, signal, json }) {
+    const provider = cfg.provider, key = activeKey(cfg), model = activeModel(cfg);
+    const b64 = u => u.split(',')[1];
+
+    if (provider === 'anthropic') {
+        const content = images.map(u => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64(u) } }));
+        content.push({ type: 'text', text });
+        const { res, data } = await httpJSON('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+                'content-type': 'application/json',
+                'x-api-key': key,
+                'anthropic-version': '2023-06-01',
+                'anthropic-dangerous-direct-browser-access': 'true'
+            },
+            body: JSON.stringify({ model, max_tokens: maxTokens || 2000, system, messages: [{ role: 'user', content }] })
+        }, signal);
+        if (!res.ok) throw apiError(provider, res, data);
+        return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
     }
-    const text = (data && data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
-    return text;
+
+    if (provider === 'gemini') {
+        const parts = images.map(u => ({ inline_data: { mime_type: 'image/jpeg', data: b64(u) } }));
+        parts.push({ text });
+        const body = {
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: 'user', parts }],
+            // thinking models count reasoning against this budget, so keep it roomy
+            generationConfig: { maxOutputTokens: Math.max(8192, maxTokens || 0) }
+        };
+        if (json) body.generationConfig.responseMimeType = 'application/json';
+        const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+        const { res, data } = await httpJSON(url, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body)
+        }, signal);
+        if (!res.ok) throw apiError(provider, res, data);
+        if (data && data.promptFeedback && data.promptFeedback.blockReason) throw new Error('Gemini declined to read this image (' + data.promptFeedback.blockReason + ').');
+        const cand = data && data.candidates && data.candidates[0];
+        const out = cand && cand.content && cand.content.parts ? cand.content.parts.filter(pt => pt.text && !pt.thought).map(pt => pt.text).join('\n') : '';
+        if (!out && json) throw new Error('Gemini returned an empty answer. Try again or pick another model.');
+        return out;
+    }
+
+    if (provider === 'openai') {
+        const content = images.map(u => ({ type: 'image_url', image_url: { url: u, detail: 'high' } }));
+        content.push({ type: 'text', text });
+        const body = {
+            model,
+            messages: [{ role: 'system', content: system }, { role: 'user', content }],
+            // reasoning models count reasoning against this budget, so keep it roomy
+            max_completion_tokens: Math.max(8000, maxTokens || 0)
+        };
+        if (json) body.response_format = { type: 'json_object' };
+        const { res, data } = await httpJSON('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key },
+            body: JSON.stringify(body)
+        }, signal);
+        if (!res.ok) throw apiError(provider, res, data);
+        const msg = data && data.choices && data.choices[0] && data.choices[0].message;
+        if (msg && msg.refusal) throw new Error('OpenAI declined: ' + msg.refusal);
+        const out = msg && typeof msg.content === 'string' ? msg.content : '';
+        if (!out && json) throw new Error('OpenAI returned an empty answer. Try again or pick another model.');
+        return out;
+    }
+    throw new Error('Unknown AI provider.');
+}
+
+// Live model list straight from the provider, filtered to chat/vision models
+async function listModels(provider, key) {
+    let ids = [];
+    if (provider === 'anthropic') {
+        const { res, data } = await httpJSON('https://api.anthropic.com/v1/models?limit=100', {
+            headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }
+        });
+        if (!res.ok) throw apiError(provider, res, data);
+        ids = (data.data || []).map(m => m.id);
+    } else if (provider === 'gemini') {
+        const { res, data } = await httpJSON('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key=' + encodeURIComponent(key), {});
+        if (!res.ok) throw apiError(provider, res, data);
+        ids = (data.models || [])
+            .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+            .map(m => String(m.name || '').replace(/^models\//, ''))
+            .filter(id => /^gemini/.test(id) && !/(tts|image|live|audio|embed|transcribe|translate|robotics|computer-use|aqa)/i.test(id));
+    } else if (provider === 'openai') {
+        const { res, data } = await httpJSON('https://api.openai.com/v1/models', { headers: { 'authorization': 'Bearer ' + key } });
+        if (!res.ok) throw apiError(provider, res, data);
+        ids = (data.data || []).map(m => m.id)
+            .filter(id => /^(gpt|o\d|chatgpt)/i.test(id) && !/(audio|realtime|live|image|transcribe|tts|whisper|embedding|moderation|search|instruct|codex|cyber|daybreak)/i.test(id));
+    }
+    ids = Array.from(new Set(ids)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    if (!ids.length) throw new Error('No suitable models were returned for this key.');
+    return ids;
 }
 
 const SYSTEM_PROMPT = [
@@ -908,26 +1110,21 @@ function normalizeResult(r) {
 }
 
 async function analyze() {
-    if (!settings.apiKey) { openSettings(); toast('Add your API key first'); return; }
+    if (!activeKey()) { openSettings(); toast('Add your API key first'); return; }
     if (!current.images.length) return;
+    $('loadingSub').textContent = 'Asking ' + modelLabel(settings) + ' to check the choices and the rule behind them.';
     show('loading');
     abortCtrl = new AbortController();
-    const content = current.images.map(im => ({
-        type: 'image',
-        source: { type: 'base64', media_type: 'image/jpeg', data: im.dataUrl.split(',')[1] }
-    }));
-    content.push({ type: 'text', text:
-        (current.images.length > 1 ? 'These ' + current.images.length + ' photos show the same question. ' : '') +
-        'Read the test question and its choices, then give the correct answer. ' + langInstruction(settings.lang) });
+    const images = current.images.map(im => im.dataUrl);
+    const text = (images.length > 1 ? 'These ' + images.length + ' photos show the same question. ' : '') +
+        'Read the test question and its choices, then give the correct answer as JSON. ' + langInstruction(settings.lang);
     try {
-        let raw = await callClaude({ apiKey: settings.apiKey, model: settings.model, system: SYSTEM_PROMPT, content, maxTokens: 2000, signal: abortCtrl.signal });
+        let raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text, maxTokens: 2000, signal: abortCtrl.signal, json: true });
         let parsed;
         try { parsed = parseJSON(raw); }
         catch (e) {
             // one retry asking for strict JSON
-            raw = await callClaude({ apiKey: settings.apiKey, model: settings.model, system: SYSTEM_PROMPT,
-                content: content.slice(0, -1).concat([{ type: 'text', text: content[content.length - 1].text + ' Return valid JSON only.' }]),
-                maxTokens: 2000, signal: abortCtrl.signal });
+            raw = await callAI({ cfg: settings, system: SYSTEM_PROMPT, images, text: text + ' Return valid JSON only.', maxTokens: 2000, signal: abortCtrl.signal, json: true });
             parsed = parseJSON(raw);
         }
         const result = normalizeResult(parsed);
@@ -1247,7 +1444,7 @@ $('restartBtn').addEventListener('click', () => { current = freshCurrent(); show
 // ---------- Boot ----------
 // Resume an in-progress test after reload: show capture for the next question.
 show('capture');
-if (!settings.apiKey) setTimeout(openSettings, 400);
+if (!activeKey()) setTimeout(openSettings, 400);
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
