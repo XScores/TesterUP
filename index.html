@@ -78,7 +78,55 @@ header.topbar {
 }
 .topbar-inner {
     max-width: 1100px; margin: 0 auto;
-    display: flex; align-items: center; gap: 12px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px;
+}
+.top-right { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+
+/* ---------- Timer (one lozenge: time + pause/play end cap) ---------- */
+.timer {
+    --timer-h: 40px;
+    display: flex; align-items: stretch; height: var(--timer-h);
+    padding: 0; gap: 0; overflow: hidden; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--steel-line);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.15), 0 1px 0 rgba(255,255,255,0.6);
+}
+.timer-time {
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 10px 0 14px; min-width: 64px;
+    font-size: 18px; font-weight: 800; letter-spacing: 0.5px;
+    font-variant-numeric: tabular-nums; color: var(--text);
+}
+.timer[data-state="idle"] .timer-time, .timer[data-state="paused"] .timer-time { color: var(--text-soft); }
+.timer[data-state="paused"] .timer-time { animation: blink 1.4s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+/* doubled class beats the generic .btn rules */
+.timer .timer-btn.btn {
+    height: auto; min-height: 0; width: 44px; margin: 0; padding: 0 4px 0 0;
+    border: none; border-left: 1px solid var(--steel-line);
+    border-radius: 0 999px 999px 0;
+    background: var(--metal);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(0,0,0,0.25), inset 1px 0 0 rgba(255,255,255,0.6);
+    transform: none;
+}
+.timer .timer-btn.btn:active { background: var(--metal-pressed); box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+.timer .timer-btn.btn:disabled { opacity: 1; pointer-events: none; }
+.timer .timer-btn.btn:disabled svg { opacity: 0.35; }
+.timer-btn svg { width: 16px; height: 16px; }
+.timer-btn .ic-play { display: none; }
+.timer[data-state="paused"] .timer-btn .ic-play { display: block; margin-left: 2px; }
+.timer[data-state="paused"] .timer-btn .ic-pause { display: none; }
+@media (max-width: 480px) {
+    .topbar-inner { gap: 6px; }
+    .top-right { gap: 6px; }
+    .brand h1 { font-size: 20px; }
+    .brand h1 .version { font-size: 11px; margin-left: 2px; }
+    .brand > span { display: none; }
+    .status-chip { font-size: 12px; padding: 6px 8px; }
+    .icon-btn { width: 38px; height: 38px; }
+    .icon-btn svg { width: 19px; height: 19px; }
+    .timer { --timer-h: 34px; }
+    .timer-time { font-size: 15px; min-width: 50px; padding: 0 7px 0 10px; }
+    .timer .timer-btn.btn { width: 36px; }
 }
 .brand { display: flex; flex-direction: column; line-height: 1.1; flex: 1; min-width: 0; }
 .brand h1 {
@@ -550,6 +598,13 @@ input.text {
     .review-layout { display: grid; grid-template-columns: minmax(260px, 0.8fr) minmax(0, 1.4fr); gap: 14px; align-items: start; }
     .review-layout .review-side { position: sticky; top: 80px; }
 }
+/* Landscape: Get Answer sits to the right of the captured photo */
+.photo-row { display: grid; gap: 12px; }
+@media (orientation: landscape) {
+    .photo-row { grid-template-columns: minmax(0, 1fr) minmax(150px, 0.9fr); align-items: center; }
+    .photo-row #analyzeBtn { min-height: 96px; height: 100%; max-height: 140px; }
+    .photo-row #photosArea[hidden] + #analyzeBtn { grid-column: 1 / -1; }
+}
 /* Short landscape phones: compact chrome */
 @media (max-height: 500px) {
     header.topbar { padding-top: calc(var(--safe-top) + 6px); padding-bottom: 6px; }
@@ -577,9 +632,17 @@ input.text {
     <header class="topbar">
         <div class="topbar-inner">
             <div class="brand">
-                <h1>TesterUp <small class="version" id="versionTag">V7</small></h1>
+                <h1>TesterUp <small class="version" id="versionTag">V9</small></h1>
                 <span>Français canadien</span>
             </div>
+            <div class="timer" id="timerBox" data-state="idle">
+                <span class="timer-time" id="timerTime" role="timer" aria-live="off" aria-label="Test time">00:00</span>
+                <button class="btn timer-btn" id="timerBtn" aria-label="Pause timer" disabled>
+                    <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+                    <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+                </button>
+            </div>
+            <div class="top-right">
             <div class="status-chip" id="statusChip" aria-live="polite">Q1</div>
             <button class="btn icon-btn" id="savedBtn" aria-label="Saved tests">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
@@ -587,6 +650,7 @@ input.text {
             <button class="btn icon-btn" id="settingsBtn" aria-label="Settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </button>
+            </div>
         </div>
     </header>
 
@@ -616,11 +680,13 @@ input.text {
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                             Choose from Photos
                         </button>
-                        <div id="photosArea" hidden>
-                            <div class="thumbs" id="thumbs"></div>
-                            <p class="tip">Add a second photo if the choices did not fit in the first one.</p>
+                        <div class="photo-row">
+                            <div id="photosArea" hidden>
+                                <div class="thumbs" id="thumbs"></div>
+                                <p class="tip">Add a second photo if the choices did not fit in the first one.</p>
+                            </div>
+                            <button class="btn primary big" id="analyzeBtn" hidden>Get Answer</button>
                         </div>
-                        <button class="btn primary big" id="analyzeBtn" hidden>Get Answer</button>
                     </div>
                 </div>
             </div>
@@ -802,7 +868,7 @@ input.text {
 (function () {
 'use strict';
 
-const VERSION = 'V7';
+const VERSION = 'V9';
 const LS_SETTINGS = 'testerup_settings';
 const LS_SESSION = 'testerup_session';
 
@@ -908,12 +974,14 @@ function modelLabel(s) {
 // ---------- State ----------
 let settings = migrateSettings(loadJSON(LS_SETTINGS, null));
 let session = loadJSON(LS_SESSION, null) || newSession();
+if (!session.timer) session.timer = newTimer();
 let current = freshCurrent();
 let screen = 'capture';
 let abortCtrl = null;
 let draftSettings = null;
 
-function newSession() { return { startedAt: Date.now(), questions: [] }; }
+function newSession() { return { startedAt: Date.now(), questions: [], timer: newTimer() }; }
+function newTimer() { return { state: 'idle', acc: 0, runStart: null }; }
 function freshCurrent() { return { images: [], thumb: null, result: null, entryIndex: -1, revealed: false }; }
 
 function loadJSON(key, fallback) {
@@ -1118,6 +1186,43 @@ $('reloadAppBtn').addEventListener('click', async () => {
     if (prev) setTimeout(() => toast(prev === VERSION ? 'TesterUp is up to date (' + VERSION + ')' : 'Updated from ' + prev + ' to ' + VERSION), 600);
 })();
 
+
+// ---------- Test timer ----------
+// Starts with the first photo of a test, stops on End Test or Quit, can be paused.
+function timerElapsed(t) {
+    t = t || session.timer;
+    return t.acc + (t.state === 'running' && t.runStart ? Date.now() - t.runStart : 0);
+}
+function fmtDuration(ms) {
+    const sec = Math.floor(ms / 1000), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+    const z = n => String(n).padStart(2, '0');
+    return h ? h + ':' + z(m) + ':' + z(x) : z(m) + ':' + z(x);
+}
+function timerSet(state) {
+    const t = session.timer;
+    if (t.state === 'running' && state !== 'running') { t.acc += Date.now() - t.runStart; t.runStart = null; }
+    if (state === 'running' && t.state !== 'running') t.runStart = Date.now();
+    t.state = state;
+    saveSession(); renderTimer();
+}
+function timerStartIfIdle() { if (session.timer.state === 'idle') timerSet('running'); }
+function renderTimer() {
+    const t = session.timer;
+    $('timerBox').dataset.state = t.state;
+    $('timerTime').textContent = fmtDuration(timerElapsed());
+    const b = $('timerBtn');
+    b.disabled = !(t.state === 'running' || t.state === 'paused');
+    b.setAttribute('aria-label', t.state === 'paused' ? 'Resume timer' : 'Pause timer');
+    b.title = t.state === 'paused' ? 'Resume' : t.state === 'stopped' ? 'Timer stopped' : 'Pause';
+}
+$('timerBtn').addEventListener('click', () => {
+    const t = session.timer;
+    if (t.state === 'running') timerSet('paused');
+    else if (t.state === 'paused') timerSet('running');
+});
+setInterval(() => { if (session.timer.state === 'running') $('timerTime').textContent = fmtDuration(timerElapsed()); }, 500);
+function addImage(out) { current.images.push(out); timerStartIfIdle(); }
+
 // ---------- Image handling ----------
 function fileToImage(file) {
     return new Promise((resolve, reject) => {
@@ -1173,7 +1278,7 @@ async function addFiles(fileList, origin) {
         } catch (e) { toast(e.message); continue; }
         const out = await cropImage(src);
         if (out === 'retake') { renderCapture(); retakeFrom(origin); return; }
-        if (out) current.images.push(out);
+        if (out) addImage(out);
     }
     renderCapture();
 }
@@ -1331,7 +1436,7 @@ async function capturePhoto() {
     closeCamera();
     const out = await cropImage(src);
     if (out === 'retake') { renderCapture(); openCamera(); return; }
-    if (out) current.images.push(out);
+    if (out) addImage(out);
     renderCapture();
 }
 $('cameraBtn').addEventListener('click', openCamera);
@@ -1865,7 +1970,7 @@ function renderResult() {
 
 function renumber() { session.questions.forEach((q, i) => { q.n = i + 1; }); }
 
-function reviewHTML(qs, sideExtra) {
+function reviewHTML(qs, sideExtra, durationMs) {
     const s = scoreSummary(qs);
     const cats = {};
     qs.forEach(q => {
@@ -1884,7 +1989,8 @@ function reviewHTML(qs, sideExtra) {
         '<h2>Test score</h2>' +
         '<div class="score-big">' + pctText(s) + '</div>' +
         '<div class="score-sub">' + (s.scored ? s.right + ' of ' + s.scored + ' correct' : 'No answers recorded') +
-        (s.total > s.scored ? '<br>' + (s.total - s.scored) + ' not scored' : '') + '</div>' +
+        (s.total > s.scored ? '<br>' + (s.total - s.scored) + ' not scored' : '') +
+        (durationMs ? '<br>Time: ' + fmtDuration(durationMs) : '') + '</div>' +
         (sideExtra || '') + '</div>' +
         (s.total ? '<div class="panel"><h2>By category</h2><table class="cat-table"><thead><tr><th>Category</th><th class="num">Qs</th><th class="num">Score</th></tr></thead><tbody>' + catRows + '</tbody></table></div>' : '') +
         '</div>';
@@ -1917,7 +2023,7 @@ function renderReview() {
         ? '<button class="btn primary block" id="saveResultsBtn" style="margin-top:14px">' + (rec ? 'Save Again' : 'Save Results') + '</button>' +
           (rec ? '<div class="saved-banner">✓ Saved for ' + esc(rec.name) + ' · ' + esc(fmtWhen(rec.savedAt)) + '</div>' : '')
         : '';
-    $('reviewContent').innerHTML = reviewHTML(session.questions, extra);
+    $('reviewContent').innerHTML = reviewHTML(session.questions, extra, timerElapsed());
     const b = $('saveResultsBtn'); if (b) b.onclick = openSaveModal;
 }
 
@@ -1960,6 +2066,7 @@ $('saveConfirm').addEventListener('click', async () => {
         id: session.savedId || ('T' + now),
         name, savedAt: now, startedAt: session.startedAt,
         model: modelLabel(settings),
+        durationMs: timerElapsed(),
         questions: session.questions.map(q => Object.assign({}, q, { thumb: null }))
     };
     const list = loadSaved().filter(r => r.id !== rec.id);
@@ -2005,7 +2112,7 @@ function recordHTMLFile(rec) {
         '<header><h1>TesterUp results <small>' + esc(VERSION) + '</small></h1>' +
         '<p class="meta"><b>Name:</b> ' + esc(rec.name) + '</p>' +
         '<p class="meta"><b>Date and time:</b> ' + esc(fmtWhen(rec.savedAt)) + '</p>' +
-        '<p class="meta"><b>Questions:</b> ' + s.total + ' · <b>AI model:</b> ' + esc(rec.model || '') + '</p>' +
+        '<p class="meta"><b>Questions:</b> ' + s.total + (rec.durationMs ? ' · <b>Time:</b> ' + fmtDuration(rec.durationMs) : '') + ' · <b>AI model:</b> ' + esc(rec.model || '') + '</p>' +
         '<p class="score">' + pctText(s) + ' <span style="font-size:16px;font-weight:600;color:#4a5568">' + (s.scored ? s.right + ' of ' + s.scored + ' correct' : 'No answers recorded') + '</span></p></header>' +
         rows + '</div></body></html>';
 }
@@ -2040,7 +2147,7 @@ function renderSaved() {
         if (!rec) { savedViewId = null; return renderSaved(); }
         const extra = '<div class="saved-banner" style="color:var(--text-dim)">' + esc(rec.name) + ' · ' + esc(fmtWhen(rec.savedAt)) + '</div>' +
             '<div class="saved-actions"><button class="btn" id="svFile">Save File</button><button class="btn" id="svDelete">Delete</button></div>';
-        el.innerHTML = reviewHTML(rec.questions, extra);
+        el.innerHTML = reviewHTML(rec.questions, extra, rec.durationMs);
         $('svFile').onclick = () => exportFile(rec);
         $('svDelete').onclick = () => deleteSaved(rec);
         return;
@@ -2051,7 +2158,7 @@ function renderSaved() {
                 const s = scoreSummary(r.questions);
                 return '<li><button class="panel saved-item" data-open="' + esc(r.id) + '" style="width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit">' +
                     '<div class="sinfo"><div class="sname">' + esc(r.name) + '</div><div class="sdate">' + esc(fmtWhen(r.savedAt)) + '</div>' +
-                    '<div class="smeta">' + s.total + ' question' + (s.total === 1 ? '' : 's') + (s.scored ? ' · ' + s.right + ' of ' + s.scored + ' correct' : '') + '</div></div>' +
+                    '<div class="smeta">' + s.total + ' question' + (s.total === 1 ? '' : 's') + (s.scored ? ' · ' + s.right + ' of ' + s.scored + ' correct' : '') + (r.durationMs ? ' · ' + fmtDuration(r.durationMs) : '') + '</div></div>' +
                     '<div class="sscore">' + pctText(s) + '</div></button></li>';
             }).join('') + '</ul>'
             : '<div class="panel empty-note"><p>No saved tests yet. At the end of a test, tap <b>End Test</b>, then <b>Save Results</b>.</p></div>');
@@ -2096,11 +2203,11 @@ function renderActionbar() {
             '<button class="btn" id="abResume">Resume</button>' +
             '<button class="btn" id="abShare">Share</button>' +
             '<button class="btn primary" id="abNew">New Test</button>';
-        $('abResume').onclick = () => { show(current.result ? 'result' : 'capture'); };
+        $('abResume').onclick = () => { if (session.timer.state === 'stopped') timerSet('running'); show(current.result ? 'result' : 'capture'); };
         $('abShare').onclick = shareResults;
         $('abNew').onclick = async () => {
             if (session.questions.length && !(await confirmBox('Start a new test?', 'This clears the current results.', 'New Test'))) return;
-            session = newSession(); saveSession(); current = freshCurrent(); show('capture');
+            session = newSession(); saveSession(); current = freshCurrent(); renderTimer(); show('capture');
         };
         return;
     }
@@ -2120,12 +2227,17 @@ function next() {
 }
 function endTest() {
     if (!session.questions.length) { toast('Answer at least one question first'); return; }
+    if (session.timer.state === 'running' || session.timer.state === 'paused') timerSet('stopped');
     show('review');
 }
 async function quit() {
     const ok = await confirmBox('Quit TesterUp?', 'Your current test and its results will be cleared.', 'Quit');
     if (!ok) return;
+    if (session.timer.state === 'running' || session.timer.state === 'paused') timerSet('stopped');
+    const total = timerElapsed();
     session = newSession(); saveSession(); current = freshCurrent();
+    renderTimer();
+    if (total >= 1000) $('timerTime').textContent = fmtDuration(total);
     try { window.close(); } catch (e) {}
     show('quit');
 }
@@ -2138,10 +2250,11 @@ async function shareResults() {
     try { await navigator.clipboard.writeText(text); toast('Results copied'); }
     catch (e) { toast('Could not copy results'); }
 }
-$('restartBtn').addEventListener('click', () => { current = freshCurrent(); show('capture'); });
+$('restartBtn').addEventListener('click', () => { current = freshCurrent(); renderTimer(); show('capture'); });
 
 // ---------- Boot ----------
 // Resume an in-progress test after reload: show capture for the next question.
+renderTimer();
 show('capture');
 if (!activeKey()) setTimeout(openSettings, 400);
 

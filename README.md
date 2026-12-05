@@ -41,6 +41,10 @@ Each provider keeps its own key, so you can save keys for all three and switch a
 6. **Save Results** on the End Test screen asks for your name, adds the date and time automatically, and saves the test in TesterUp. You can also save a copy as a file (choose Save to Files in the share sheet). Open past tests with the folder button at the top.
 7. **Quit** clears the test. iOS doesn't let web apps close themselves, so swipe up to leave.
 
+### Timer
+
+The timer in the middle of the top bar starts when you take the first photo of a test and stops when you tap **End Test** or **Quit**. Tap the pause button to pause it; it turns into a play triangle you tap to resume. If you tap **Resume** after ending a test, the timer picks up where it stopped. The total time appears on the results screen and in saved results.
+
 ### Settings
 
 - **AI provider:** Anthropic (Claude), Google (Gemini) or OpenAI (ChatGPT).
